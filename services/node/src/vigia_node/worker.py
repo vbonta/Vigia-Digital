@@ -36,7 +36,7 @@ class CameraWorker(threading.Thread):
         self._tracker_factory = tracker_factory
         self._criterion_factory = criterion_factory
         self._publisher = publisher
-        self._stop = stop
+        self._stop_event = stop
         self._source_factory = source_factory
         self._fps = FpsMeter()
         self._last_frame_t: float | None = None
@@ -49,7 +49,7 @@ class CameraWorker(threading.Thread):
             criterion = self._criterion_factory()
             self._source = self._source_factory(self.camera, self._config.processing.target_fps)
             log.info("Vigilando %s (%s)", self.camera.id, self.camera.safe_source)
-            for t, frame in self._source.frames(self._stop):
+            for t, frame in self._source.frames(self._stop_event):
                 self._fps.tick(t)
                 self._last_frame_t = t
                 try:
