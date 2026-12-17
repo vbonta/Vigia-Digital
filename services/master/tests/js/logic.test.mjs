@@ -10,6 +10,7 @@ import {
   formatClock,
   formatElapsed,
   isOverdue,
+  needsClosing,
   pushDigit,
   reconnectDelay,
   repeatsText,
@@ -93,4 +94,14 @@ test("el texto de repeticiones respeta singular y plural", () => {
   assert.equal(repeatsText(1), "");
   assert.equal(repeatsText(2), "se repitió 1 vez");
   assert.equal(repeatsText(6), "se repitió 5 veces");
+});
+
+test("recuerda cerrar una alerta tomada hace mucho", () => {
+  const taken = (minutesAgo) => ({
+    status: "tomada",
+    taken_at: new Date(T0 - minutesAgo * 60_000).toISOString(),
+  });
+  assert.equal(needsClosing(taken(9), T0, 10), false);
+  assert.equal(needsClosing(taken(11), T0, 10), true);
+  assert.equal(needsClosing({ status: "abierta", taken_at: null }, T0, 10), false);
 });

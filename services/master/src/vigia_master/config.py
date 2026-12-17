@@ -86,6 +86,12 @@ class AlertsConfig(_Section):
     """Si nadie toma una caída en este tiempo, el sonido de la estación sube de nivel."""
     show_closed_hours: float = Field(default=12.0, ge=0.0, le=72.0)
     """Cuántas horas atrás muestra el panel las alertas ya cerradas."""
+    same_incident_gap_s: int = Field(default=120, ge=30, le=1800)
+    """Un evento de una cámara cuya alerta ya está tomada se suma a ella si el anterior
+    llegó hace menos de esto (la persona sigue en el suelo). Si no, es otra caída y abre
+    una alerta nueva con sonido."""
+    remind_close_after_min: int = Field(default=10, ge=1, le=240)
+    """Una alerta tomada y sin cerrar pasado este tiempo pide en el panel que la cierren."""
 
 
 class SecurityConfig(_Section):

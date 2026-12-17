@@ -61,6 +61,12 @@ export function isOverdue(alert, now, escalateSeconds) {
   return alert.status === "abierta" && now - Date.parse(alert.opened_at) >= escalateSeconds * 1000;
 }
 
+/** Si una alerta tomada lleva demasiado tiempo sin cerrarse. */
+export function needsClosing(alert, now, remindMinutes) {
+  return alert.status === "tomada" && alert.taken_at !== null
+    && now - Date.parse(alert.taken_at) >= remindMinutes * 60_000;
+}
+
 /** Resumen de cobertura para la barra superior. */
 export function coverageSummary(rooms) {
   const watched = rooms.filter((room) => room.state === "vigilada").length;

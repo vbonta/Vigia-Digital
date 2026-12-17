@@ -33,6 +33,8 @@ beacon:
 alerts:
   escalate_sound_after_s: 60     # sin tomar en este tiempo, el sonido sube de nivel
   show_closed_hours: 12          # alertas cerradas que siguen visibles en el panel
+  same_incident_gap_s: 120       # tras este silencio, un evento de la misma cámara es otra caída
+  remind_close_after_min: 10     # una alerta tomada y sin cerrar pide que la cierren
 
 security:
   # Secreto que se mezcla con los PIN. Se crea solo la primera vez. Guárdalo fuera de la

@@ -6,8 +6,13 @@ PIN queda como responsable; cerrar exige un resultado. Cerrar una alerta que nad
 también vale (por ejemplo, una falsa alarma evidente en la pantalla): queda registrada
 como tomada y cerrada por la misma persona.
 
-Fatiga de alarmas: si llega otro evento del mismo tipo y de la misma cámara mientras su
-alerta sigue sin cerrar, se suma a esa alerta en vez de abrir otra.
+Fatiga de alarmas sin perder una segunda caída: un evento nuevo de la misma cámara y del
+mismo tipo se suma a la alerta anterior solo si es el mismo episodio:
+- si nadie la ha tomado todavía (ya está sonando), o
+- si está tomada y el evento anterior llegó hace menos de `same_incident_gap_s`: la
+  persona sigue en el suelo y el detector la vuelve a ver cada tanto.
+Pasado ese silencio, un evento nuevo es otra caída (por ejemplo, la persona se levantó y
+volvió a caer) y abre una alerta nueva, con sonido, aunque la anterior no se haya cerrado.
 
 Idempotencia: MQTT con QoS 1 puede entregar un mismo evento dos veces; el identificador
 del evento evita duplicarlo.
@@ -18,7 +23,7 @@ import sqlite3
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 
 from vigia_common import DetectionEvent, EventType, utcnow
@@ -120,14 +125,20 @@ def _alert(row: sqlite3.Row) -> Alert:
 
 class AlertService:
     def __init__(
-        self, conn: sqlite3.Connection, audit: AuditLog, clock: Callable[[], datetime] = utcnow
+        self,
+        conn: sqlite3.Connection,
+        audit: AuditLog,
+        clock: Callable[[], datetime] = utcnow,
+        same_incident_gap_s: float = 120.0,
     ) -> None:
         self._conn = conn
         self._audit = audit
         self._clock = clock
+        self._same_incident_gap = timedelta(seconds=same_incident_gap_s)
 
     def ingest(self, event: DetectionEvent) -> tuple[IngestResult, Alert | None]:
-        now = to_db(self._clock())
+        received = self._clock()
+        now = to_db(received)
         with transaction(self._conn):
             inserted = self._conn.execute(
                 "INSERT OR IGNORE INTO events (id, type, node_id, camera_id, room_id, bed_id, "
@@ -143,11 +154,15 @@ class AlertService:
                 return IngestResult.STORED_ONLY, None
 
             existing = self._conn.execute(
-                "SELECT id FROM alerts WHERE camera_id = ? AND type = ? AND status != 'cerrada' "
-                "ORDER BY opened_at DESC LIMIT 1",
+                "SELECT id, status, last_event_at FROM alerts WHERE camera_id = ? AND type = ? "
+                "AND status != 'cerrada' ORDER BY opened_at DESC LIMIT 1",
                 (event.camera_id, event.type.value),
             ).fetchone()
-            if existing:
+            same_incident = existing is not None and (
+                existing["status"] == AlertStatus.OPEN.value
+                or received - from_db(existing["last_event_at"]) <= self._same_incident_gap  # type: ignore[operator]
+            )
+            if same_incident:
                 alert_id = existing["id"]
                 self._conn.execute(
                     "UPDATE alerts SET event_count = event_count + 1, last_event_at = ?, "

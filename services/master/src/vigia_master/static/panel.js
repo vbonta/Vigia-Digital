@@ -15,6 +15,7 @@ import {
   formatClock,
   formatElapsed,
   isOverdue,
+  needsClosing,
   pushDigit,
   reconnectDelay,
   repeatsText,
@@ -207,12 +208,17 @@ function alertCard(alert, state, t) {
     ];
   } else {
     meta = `Tomada por ${alert.taken_by_name} ${formatElapsed(alert.taken_at, t)}`;
+    if (needsClosing(alert, t, state.settings.remind_close_after_min)) {
+      meta += " · falta cerrarla";
+    }
     actions = [
       h("button", { class: "primary", type: "button", onclick: () => openDialog("close", alert.id) },
         "Cerrar con resultado"),
     ];
   }
-  return h("article", { class: `alert-card ${alert.type} ${alert.status}${overdue ? " overdue" : ""}` },
+  const pending = needsClosing(alert, t, state.settings.remind_close_after_min);
+  const classes = `alert-card ${alert.type} ${alert.status}${overdue ? " overdue" : ""}${pending ? " pending-close" : ""}`;
+  return h("article", { class: classes },
     h("div", { class: "alert-head" },
       h("span", { class: "alert-type" }, alert.type_label.toUpperCase()),
       h("span", { class: "alert-elapsed" }, formatElapsed(alert.opened_at, t))),

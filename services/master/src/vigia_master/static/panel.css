@@ -110,6 +110,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .alert-card.fall.abierta.overdue { box-shadow: 0 0 0 6px #ffd5d7; }
 .alert-card.imminent_risk.abierta { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 20%, var(--surface)); }
 .alert-card.tomada { border-color: var(--info); }
+.alert-card.tomada.pending-close { border-color: var(--warn); }
+.alert-card.pending-close .alert-meta { color: var(--warn); font-weight: 600; }
 
 .alert-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .alert-type { font-weight: 800; letter-spacing: 0.06em; font-size: 1.1rem; }

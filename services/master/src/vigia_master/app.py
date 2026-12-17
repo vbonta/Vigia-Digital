@@ -64,7 +64,8 @@ class Master:
             conn, hasher, self.audit, clock, security.pin_max_attempts, security.pin_lockout_s
         )
         self.stations = StationRegistry(conn, self.audit, clock, security.enrollment_ttl_s)
-        self.alerts = AlertService(conn, self.audit, clock)
+        self.alerts = AlertService(conn, self.audit, clock,
+                                   same_incident_gap_s=config.alerts.same_incident_gap_s)
         self.coverage = CoverageTracker(conn, config.rooms, clock)
         self.router = MessageRouter(config)
         self.beacon = BeaconController(relay, config.beacon.resend_s, monotonic)
@@ -179,7 +180,10 @@ class Master:
             "type": "state",
             "server_time": to_db(now),
             "unit": {"id": config.unit_id, "name": config.unit_name},
-            "settings": {"escalate_sound_after_s": config.alerts.escalate_sound_after_s},
+            "settings": {
+                "escalate_sound_after_s": config.alerts.escalate_sound_after_s,
+                "remind_close_after_min": config.alerts.remind_close_after_min,
+            },
             "alerts": [self._alert_json(alert) for alert in active],
             "closed": [self._alert_json(alert) for alert in closed],
             "rooms": [

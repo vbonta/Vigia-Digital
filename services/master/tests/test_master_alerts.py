@@ -311,3 +311,27 @@ def test_router_rejects_unknown_fields(router):
 
 def test_event_ids_are_uuids():
     assert uuid.UUID(str(fall().event_id))
+
+
+def test_second_fall_after_taking_opens_a_new_alert(alerts, ana, clock):
+    # El caso de la prueba con el celular: se toma la alerta, no se cierra, y la persona
+    # vuelve a caer minutos después. Esa segunda caída tiene que sonar.
+    _, first = alerts.ingest(fall())
+    alerts.take(first.id, ana, None)
+    clock.advance(60)  # sigue en el suelo: el detector la vuelve a ver
+    result, same = alerts.ingest(fall())
+    assert result is IngestResult.REPEAT and same.id == first.id
+    clock.advance(121)  # más de 2 min sin eventos: es otra caída
+    result, second = alerts.ingest(fall())
+    assert result is IngestResult.NEW_ALERT and second.id != first.id
+    assert second.status is AlertStatus.OPEN
+    assert alerts.has_open(EventType.FALL)  # suena y enciende la baliza
+    assert {a.status for a in alerts.active()} == {AlertStatus.OPEN, AlertStatus.TAKEN}
+
+
+def test_untaken_alert_keeps_grouping_however_long(alerts, clock):
+    # Mientras nadie la toma ya está sonando: más eventos no abren otra alerta.
+    _, first = alerts.ingest(fall())
+    clock.advance(900)
+    result, again = alerts.ingest(fall())
+    assert result is IngestResult.REPEAT and again.id == first.id
