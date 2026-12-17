@@ -1,0 +1,47 @@
+# Configuración de ejemplo del nodo de detección.
+# Copia este archivo como config.yaml (que nunca se sube al repositorio) y ajústalo.
+# Las claves de las cámaras van en variables de entorno, con la forma ${NOMBRE}.
+
+hospital_id: hospital-demo
+unit_id: salud-mental
+node_id: nodo-01
+
+mqtt:
+  host: localhost
+  port: 1883
+  # En la etapa 2 se activa TLS mutuo con el certificado de este nodo.
+  tls: false
+
+detector:
+  model: yolo26n-pose.pt      # se descarga solo la primera vez
+  confidence: 0.25
+  image_size: 640
+  device: cpu
+
+criterion:
+  name: geometric-v1
+  min_aspect_ratio: 1.0       # ancho/alto a partir del cual la persona se considera horizontal
+  exit_aspect_ratio: 0.9      # histéresis: vuelve a vertical solo bajo este valor
+  min_duration_s: 0.5         # tiempo horizontal sostenido antes de alertar
+  cooldown_s: 30              # sin alertas repetidas en la misma cámara durante este tiempo
+  track_ttl_s: 3              # se olvida una persona que no aparece en este tiempo
+
+processing:
+  target_fps: 10              # cuadros analizados por segundo y por cámara
+  degraded_fps: 5             # bajo este valor, la cámara se reporta como degradada
+
+heartbeat_interval_s: 5
+spool_dir: ./spool            # cola local de eventos cuando el maestro no responde
+
+cameras:
+  - id: cam-sala-3
+    room_id: sala-3
+    bed_id: cama-1
+    source: rtsp://vigia:${CAM_SALA_3_PASSWORD}@192.168.10.21:554/Streaming/Channels/102
+
+  # Para probar sin cámara, usa un archivo de video:
+  - id: cam-prueba
+    room_id: sala-prueba
+    source: ./videos/prueba.mp4
+    realtime: true            # reproduce el archivo a su velocidad real
+    loop: false

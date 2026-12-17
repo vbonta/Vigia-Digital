@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vigia-node"
+version = "0.1.0"
+description = "Nodo de detección de Vigía Digital: cámaras → pose → criterio → eventos"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+    "vigia-common>=0.1.0",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "numpy>=1.26",
+    "opencv-python>=4.8",
+]
+
+[project.optional-dependencies]
+# Detector: Ultralytics YOLO26-pose con seguimiento ByteTrack. Requiere una versión
+# de ultralytics que incluya YOLO26 (la más reciente).
+detector = ["ultralytics"]
+# Envío de eventos al nodo maestro por MQTT.
+mqtt = ["paho-mqtt>=2.0"]
+# Uso de CPU en los latidos (opcional).
+metrics = ["psutil>=5.9"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+vigia-node = "vigia_node.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
