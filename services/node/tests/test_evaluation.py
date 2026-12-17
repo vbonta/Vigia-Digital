@@ -1,0 +1,67 @@
+from pathlib import Path
+
+import pytest
+
+from vigia_node.config import CriterionConfig
+from vigia_node.detection import Person
+from vigia_node.evaluation import (
+    THESIS_BASELINE,
+    ClipResult,
+    Summary,
+    alert_times,
+    label_from_name,
+    load_frames,
+    save_frames,
+    summarize,
+)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("rgb-fall-02-cam0.mp4", True),
+        ("rgb-adl-14-cam0.mp4", False),
+        ("fall-01.mp4", True),
+        ("video.mp4", None),
+    ],
+)
+def test_label_from_name(name, expected):
+    assert label_from_name(Path(name)) is expected
+
+
+def test_cache_round_trip(tmp_path):
+    frames = [
+        (0.0, [Person(bbox=(0.1, 0.2, 0.3, 0.9), score=0.88, track_id=1)]),
+        (0.1, []),
+        (0.2, [Person(bbox=(0.1, 0.6, 0.8, 0.8), score=0.41, track_id=None)]),
+    ]
+    path = tmp_path / "cache" / "clip.json"
+    save_frames(path, frames)
+    assert load_frames(path) == frames
+
+
+def test_alert_times_runs_selected_criterion():
+    standing = Person(bbox=(0.1, 0.1, 0.2, 0.5), score=0.9, track_id=1)
+    lying = Person(bbox=(0.1, 0.6, 0.7, 0.8), score=0.9, track_id=2)
+    frames = [(i / 10, [standing]) for i in range(5)] + [(0.5 + i / 10, [lying]) for i in range(6)]
+    assert alert_times(frames, CriterionConfig(name="geometric-v2")) == [pytest.approx(0.8)]
+    assert alert_times(frames, CriterionConfig(name="geometric-v1")) == [pytest.approx(1.0)]
+
+
+def test_thesis_baseline_metrics_match_reported_values():
+    baseline = Summary(**THESIS_BASELINE)
+    assert baseline.sensitivity == pytest.approx(0.867, abs=1e-3)
+    assert baseline.f1 == pytest.approx(0.83, abs=5e-3)
+
+
+def test_summarize_counts_clips_not_alerts():
+    results = [
+        ClipResult("rgb-fall-01", True, (2.0, 40.0), 50),  # dos alertas, cuenta una vez
+        ClipResult("rgb-fall-02", True, (), 4),
+        ClipResult("rgb-adl-01", False, (1.0,), 5),
+        ClipResult("rgb-adl-02", False, (), 5),
+    ]
+    summary = summarize(results)
+    assert (summary.falls_detected, summary.falls_total) == (1, 2)
+    assert (summary.false_alarms, summary.adl_total) == (1, 2)
+    assert summary.precision == pytest.approx(0.5)

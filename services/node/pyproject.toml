@@ -19,7 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 # Detector: Ultralytics YOLO26-pose con seguimiento ByteTrack. Requiere una versión
 # de ultralytics que incluya YOLO26 (la más reciente).
-detector = ["ultralytics"]
+detector = ["ultralytics", "lap>=0.5.12"]
 # Envío de eventos al nodo maestro por MQTT.
 mqtt = ["paho-mqtt>=2.0"]
 # Uso de CPU en los latidos (opcional).

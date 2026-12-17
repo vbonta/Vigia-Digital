@@ -19,12 +19,17 @@ detector:
   device: cpu
 
 criterion:
-  name: geometric-v1
+  name: geometric-v1          # o geometric-v2; compáralos antes con tools/evaluar.py
   min_aspect_ratio: 1.0       # ancho/alto a partir del cual la persona se considera horizontal
-  exit_aspect_ratio: 0.9      # histéresis: vuelve a vertical solo bajo este valor
-  min_duration_s: 0.5         # tiempo horizontal sostenido antes de alertar
+  exit_aspect_ratio: 0.9      # (v1) histéresis: vuelve a vertical solo bajo este valor
+  min_duration_s: 0.5         # (v1) tiempo horizontal sostenido antes de alertar
   cooldown_s: 30              # sin alertas repetidas en la misma cámara durante este tiempo
-  track_ttl_s: 3              # se olvida una persona que no aparece en este tiempo
+  # Solo geometric-v2:
+  # upright_aspect_ratio: 0.6         # bajo esto, la persona está de pie
+  # transition_window_s: 1.5          # de pie hasta este tiempo antes = posible caída
+  # confirm_after_transition_s: 0.3   # confirmación tras una transición
+  # confirm_without_transition_s: 1.5 # confirmación sin transición (p. ej., ya acostado)
+  # max_gap_s: 1.0                    # cortes del detector que no interrumpen el episodio
 
 processing:
   target_fps: 10              # cuadros analizados por segundo y por cámara

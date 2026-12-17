@@ -19,6 +19,7 @@ vigia-digital/
 │   └── android/             App Android en Kotlin (etapa 3)
 ├── infra/
 │   └── dev/                 Entorno de desarrollo con Docker Compose
+├── tools/                   Diagnóstico de clips y evaluación de criterios
 └── .github/workflows/       Integración continua
 ```
 
@@ -58,9 +59,24 @@ En Linux o macOS, cambia la activación por `source .venv/bin/activate` y `copy`
 
 ```powershell
 pip install -e "libs/vigia-common[dev]"
-pytest libs/vigia-common services/node
+pytest
 ruff check .
 ```
+
+## Herramientas
+
+| Herramienta | Para qué sirve |
+| --- | --- |
+| `tools/diagnostico_clip.py` | Muestra cuadro a cuadro qué ve el detector en un clip y qué decide el criterio. Con `--ver`, abre el video con los recuadros |
+| `tools/evaluar.py` | Mide los criterios sobre una carpeta de clips `*-fall-*` y `*-adl-*` y los compara con la línea base de la tesis (26 de 30 caídas, 7 de 40 falsas alarmas) |
+
+```powershell
+python tools/diagnostico_clip.py ruta/al/clip.mp4 --ver
+python tools/evaluar.py ruta/a/goldset --detalle --csv resultados/evaluacion.csv
+python tools/evaluar.py ruta/a/goldset --criterio geometric-v2 --param max_gap_s=0.8
+```
+
+La evaluación guarda las detecciones en `.cache/evaluacion`: el modelo corre una sola vez por clip y los criterios se pueden reevaluar en segundos.
 
 ## Licencia
 

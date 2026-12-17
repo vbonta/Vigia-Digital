@@ -1,0 +1,137 @@
+"""Evaluación de criterios sobre clips etiquetados, con las mismas métricas de la tesis.
+
+Separa las dos partes que cuestan distinto:
+- Detectar (lento): el modelo recorre cada clip una vez y las personas detectadas en cada
+  cuadro se guardan en caché.
+- Decidir (instantáneo): el criterio se vuelve a correr sobre la caché las veces que haga
+  falta, con otros parámetros o con otro criterio.
+"""
+
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+from pathlib import Path
+
+import cv2
+
+from vigia_node.config import CriterionConfig
+from vigia_node.criteria import build_criterion
+from vigia_node.detection import Person, PoseTracker
+from vigia_node.video import FrameSampler
+
+DetectedFrames = list[tuple[float, list[Person]]]
+"""(instante en segundos desde el inicio del clip, personas detectadas)."""
+
+THESIS_BASELINE = {"falls_detected": 26, "falls_total": 30, "false_alarms": 7, "adl_total": 40}
+"""Resultado del criterio geométrico en la tesis, sobre los mismos 70 clips."""
+
+
+def label_from_name(path: Path) -> bool | None:
+    """True si el clip es de caída, False si es una actividad cotidiana, None si no se sabe."""
+    name = path.stem.lower()
+    if "-fall-" in name or name.startswith("fall-"):
+        return True
+    if "-adl-" in name or name.startswith("adl-"):
+        return False
+    return None
+
+
+def detect_clip(path: Path, tracker: PoseTracker, fps: float) -> DetectedFrames:
+    """Recorre un clip con el detector, a `fps` cuadros por segundo de tiempo del video."""
+    capture = cv2.VideoCapture(str(path))
+    if not capture.isOpened():
+        raise OSError(f"No se pudo abrir {path}")
+    file_fps = capture.get(cv2.CAP_PROP_FPS) or 25.0
+    sampler = FrameSampler(fps)
+    frames: DetectedFrames = []
+    index = 0
+    try:
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            t = index / file_fps
+            index += 1
+            if sampler.should_process(t):
+                frames.append((t, tracker.update(frame)))
+    finally:
+        capture.release()
+    return frames
+
+
+def save_frames(path: Path, frames: DetectedFrames) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = [
+        [round(t, 4), [[*map(lambda v: round(v, 5), p.bbox), round(p.score, 4), p.track_id]
+                       for p in persons]]
+        for t, persons in frames
+    ]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def load_frames(path: Path) -> DetectedFrames:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [
+        (t, [Person(bbox=tuple(row[:4]), score=row[4], track_id=row[5]) for row in persons])
+        for t, persons in data
+    ]
+
+
+def alert_times(frames: DetectedFrames, config: CriterionConfig) -> list[float]:
+    """Instantes en que el criterio habría alertado en este clip."""
+    criterion = build_criterion(config)
+    return [t for t, persons in frames if criterion.update(persons, t)]
+
+
+@dataclass(frozen=True, slots=True)
+class ClipResult:
+    name: str
+    is_fall: bool
+    alerts: tuple[float, ...]
+    duration_s: float
+
+    @property
+    def alerted(self) -> bool:
+        return bool(self.alerts)
+
+    @property
+    def first_alert_s(self) -> float | None:
+        return self.alerts[0] if self.alerts else None
+
+
+@dataclass(frozen=True, slots=True)
+class Summary:
+    falls_total: int
+    falls_detected: int
+    adl_total: int
+    false_alarms: int
+
+    @property
+    def sensitivity(self) -> float:
+        return self.falls_detected / self.falls_total if self.falls_total else 0.0
+
+    @property
+    def precision(self) -> float:
+        alerts = self.falls_detected + self.false_alarms
+        return self.falls_detected / alerts if alerts else 0.0
+
+    @property
+    def f1(self) -> float:
+        p, r = self.precision, self.sensitivity
+        return 2 * p * r / (p + r) if p + r else 0.0
+
+    @property
+    def false_alarm_rate(self) -> float:
+        return self.false_alarms / self.adl_total if self.adl_total else 0.0
+
+
+def summarize(results: Iterable[ClipResult]) -> Summary:
+    results = list(results)
+    falls = [r for r in results if r.is_fall]
+    adl = [r for r in results if not r.is_fall]
+    return Summary(
+        falls_total=len(falls),
+        falls_detected=sum(r.alerted for r in falls),
+        adl_total=len(adl),
+        false_alarms=sum(r.alerted for r in adl),
+    )

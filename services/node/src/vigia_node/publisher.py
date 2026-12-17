@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Protocol
 
 from vigia_common import DetectionEvent, Heartbeat, topics
-
 from vigia_node.config import MqttConfig
 
 log = logging.getLogger(__name__)

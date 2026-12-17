@@ -10,11 +10,11 @@ from functools import partial
 
 import yaml
 from pydantic import ValidationError
-from vigia_common import Heartbeat, utcnow
 
+from vigia_common import Heartbeat, utcnow
 from vigia_node import __version__
 from vigia_node.config import NodeConfig, load_config
-from vigia_node.criteria import GeometricFallCriterion
+from vigia_node.criteria import build_criterion
 from vigia_node.detection import UltralyticsPoseTracker
 from vigia_node.publisher import ConsoleTransport, EventPublisher, MqttTransport, Spool
 from vigia_node.worker import CameraWorker
@@ -62,7 +62,7 @@ def run(config: NodeConfig, console: bool) -> int:
             camera=camera,
             config=config,
             tracker_factory=partial(UltralyticsPoseTracker, config.detector),
-            criterion_factory=partial(GeometricFallCriterion, config.criterion),
+            criterion_factory=partial(build_criterion, config.criterion),
             publisher=publisher,
             stop=stop,
         )

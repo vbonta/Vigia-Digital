@@ -23,8 +23,10 @@ secrets/
 *.jks
 *.keystore
 
-# Datos, modelos e imágenes
+# Datos, modelos, cachés y resultados
 data/
+.cache/
+resultados/
 spool/
 captures/
 *.mp4

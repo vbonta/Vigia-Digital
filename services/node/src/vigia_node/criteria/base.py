@@ -2,7 +2,6 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from vigia_common import EventType
-
 from vigia_node.detection import Person
 
 

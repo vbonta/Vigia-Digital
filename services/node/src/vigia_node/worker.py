@@ -6,7 +6,6 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from vigia_common import BBox, CameraState, CameraStatus, DetectionEvent, utcnow
-
 from vigia_node.config import CameraConfig, NodeConfig
 from vigia_node.criteria import Decision, FallCriterion
 from vigia_node.detection import PoseTracker

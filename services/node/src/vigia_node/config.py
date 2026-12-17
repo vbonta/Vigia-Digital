@@ -7,11 +7,12 @@ a un nodo que arranca y vigila a medias.
 import os
 import re
 from pathlib import Path
-from typing import Annotated
+from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
 from vigia_common import Slug
 
 _ENV_VAR = re.compile(r"\$\{([A-Z0-9_]+)\}")
@@ -45,17 +46,36 @@ class DetectorConfig(_Section):
 
 
 class CriterionConfig(_Section):
-    name: Annotated[str, StringConstraints(min_length=1, max_length=64)] = "geometric-v1"
+    name: Literal["geometric-v1", "geometric-v2"] = "geometric-v1"
+
+    # Comunes
     min_aspect_ratio: float = Field(default=1.0, gt=0.0)
+    """Ancho/alto desde el cual una persona se considera horizontal."""
     exit_aspect_ratio: float = Field(default=0.9, gt=0.0)
-    min_duration_s: float = Field(default=0.5, ge=0.0, le=10.0)
     cooldown_s: float = Field(default=30.0, ge=0.0)
+    min_score: float = Field(default=0.0, ge=0.0, lt=1.0)
+    """Descarta detecciones con confianza menor. 0 = usar todas las del detector."""
+
+    # geometric-v1
+    min_duration_s: float = Field(default=0.5, ge=0.0, le=10.0)
     track_ttl_s: float = Field(default=3.0, gt=0.0)
 
+    # geometric-v2
+    upright_aspect_ratio: float = Field(default=0.6, gt=0.0)
+    """Bajo esta proporción, la persona se considera de pie."""
+    transition_window_s: float = Field(default=1.5, gt=0.0, le=10.0)
+    """Si alguien estuvo de pie hasta este tiempo antes, hubo transición (posible caída)."""
+    confirm_after_transition_s: float = Field(default=0.3, ge=0.0, le=10.0)
+    confirm_without_transition_s: float = Field(default=1.5, ge=0.0, le=30.0)
+    max_gap_s: float = Field(default=1.0, ge=0.0, le=5.0)
+    """Cortes del detector más breves que esto no interrumpen un episodio horizontal."""
+
     @model_validator(mode="after")
-    def _hysteresis(self) -> "CriterionConfig":
+    def _coherent(self) -> "CriterionConfig":
         if self.exit_aspect_ratio > self.min_aspect_ratio:
             raise ValueError("exit_aspect_ratio no puede ser mayor que min_aspect_ratio")
+        if self.upright_aspect_ratio >= self.min_aspect_ratio:
+            raise ValueError("upright_aspect_ratio debe ser menor que min_aspect_ratio")
         return self
 
 

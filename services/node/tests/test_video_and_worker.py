@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 import pytest
 from conftest import LYING, STANDING, person
+
 from vigia_common import CameraState, DetectionEvent
 from vigia_node.config import CameraConfig
 from vigia_node.criteria import GeometricFallCriterion

@@ -29,7 +29,7 @@ jobs:
         run: ruff check .
 
       - name: Pruebas
-        run: pytest libs/vigia-common services/node
+        run: pytest
 
       - name: Dependencias con vulnerabilidades conocidas
         run: pip-audit

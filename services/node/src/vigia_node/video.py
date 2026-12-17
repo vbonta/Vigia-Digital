@@ -16,8 +16,8 @@ from datetime import datetime
 
 import cv2
 import numpy as np
-from vigia_common import utcnow
 
+from vigia_common import utcnow
 from vigia_node.config import CameraConfig
 
 log = logging.getLogger(__name__)
@@ -168,7 +168,7 @@ class _LatestFrameReader(threading.Thread):
     def stop(self) -> None:
         self._own_stop.set()
 
-    def _stopped(self) -> bool:
+    def _should_stop(self) -> bool:
         return self._own_stop.is_set() or self._outer_stop.is_set()
 
     def wait_newer(self, last_seq: int, timeout: float) -> tuple[int, float, np.ndarray] | None:
@@ -181,7 +181,7 @@ class _LatestFrameReader(threading.Thread):
 
     def run(self) -> None:
         backoff = 1.0
-        while not self._stopped():
+        while not self._should_stop():
             capture = self._open(self._camera.source)
             capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             if not capture.isOpened():
@@ -194,7 +194,7 @@ class _LatestFrameReader(threading.Thread):
             log.info("Cámara %s conectada", self._camera.id)
             backoff = 1.0
             try:
-                while not self._stopped():
+                while not self._should_stop():
                     ok, frame = capture.read()
                     if not ok:
                         self.error = f"Se perdió la señal de {self._camera.safe_source}"

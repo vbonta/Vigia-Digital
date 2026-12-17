@@ -1,4 +1,5 @@
 import pytest
+
 from vigia_node.config import CameraConfig, CriterionConfig, NodeConfig
 from vigia_node.detection import Person
 

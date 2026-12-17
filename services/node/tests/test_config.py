@@ -1,5 +1,6 @@
 import pytest
 from pydantic import ValidationError
+
 from vigia_node.config import CriterionConfig, expand_env, load_config, redact_url
 
 CONFIG = """

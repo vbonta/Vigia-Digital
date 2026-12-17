@@ -1,5 +1,6 @@
 import pytest
 from conftest import LYING, STANDING, person
+
 from vigia_common import EventType
 from vigia_node.criteria import GeometricFallCriterion
 
