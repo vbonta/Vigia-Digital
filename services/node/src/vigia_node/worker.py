@@ -11,6 +11,7 @@ from vigia_node.criteria import Decision, FallCriterion
 from vigia_node.detection import PoseTracker
 from vigia_node.publisher import EventPublisher
 from vigia_node.video import FpsMeter, VideoSource
+from vigia_node.zones import BedZones
 
 log = logging.getLogger(__name__)
 
@@ -46,13 +47,18 @@ class CameraWorker(threading.Thread):
         try:
             tracker = self._tracker_factory()
             criterion = self._criterion_factory()
+            beds = BedZones(
+                self.camera.bed_zones,
+                self._config.criterion.min_aspect_ratio,
+                self._config.criterion.bed_overlap,
+            )
             self._source = self._source_factory(self.camera, self._config.processing.target_fps)
             log.info("Vigilando %s (%s)", self.camera.id, self.camera.safe_source)
             for t, frame in self._source.frames(self._stop_event):
                 self._fps.tick(t)
                 self._last_frame_t = t
                 try:
-                    persons = tracker.update(frame)
+                    persons = beds.exclude_lying_in_bed(tracker.update(frame))
                 except Exception:
                     log.exception("Error del detector en %s; se omite el cuadro", self.camera.id)
                     continue

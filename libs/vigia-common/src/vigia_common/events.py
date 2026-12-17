@@ -74,7 +74,11 @@ class BBox(_Message):
 
     @property
     def aspect_ratio(self) -> float:
-        """Ancho dividido por alto. Mayor que 1 = más ancho que alto."""
+        """Ancho dividido por alto, en coordenadas normalizadas.
+
+        No es la proporción en píxeles: para eso hay que multiplicar por el ancho/alto de
+        la imagen (por ejemplo, 16/9 en una cámara de 1280×720).
+        """
         return self.width / self.height
 
 

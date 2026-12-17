@@ -37,8 +37,21 @@ def test_cache_round_trip(tmp_path):
         (0.2, [Person(bbox=(0.1, 0.6, 0.8, 0.8), score=0.41, track_id=None)]),
     ]
     path = tmp_path / "cache" / "clip.json"
-    save_frames(path, frames)
+    save_frames(path, frames, frame_aspect=1.0)
     assert load_frames(path) == frames
+
+
+def test_cache_keeps_frame_aspect_and_reads_old_format(tmp_path):
+    lying = Person(bbox=(0.1, 0.6, 0.7, 0.8), score=0.5, track_id=None, frame_aspect=16 / 9)
+    path = tmp_path / "nueva.json"
+    save_frames(path, [(0.0, [lying])], frame_aspect=16 / 9)
+    assert load_frames(path)[0][1][0].aspect_ratio == pytest.approx(lying.aspect_ratio)
+
+    old = tmp_path / "antigua.json"  # primera versión: lista sin formato de imagen
+    old.write_text("[[0.0, [[0.1, 0.6, 0.7, 0.8, 0.5, null]]]]", encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_frames(old)
+    assert load_frames(old, frame_aspect=4 / 3)[0][1][0].aspect_ratio == pytest.approx(4.0)
 
 
 def test_alert_times_runs_selected_criterion():

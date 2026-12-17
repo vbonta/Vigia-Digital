@@ -30,14 +30,15 @@ from vigia_node.evaluation import (
     label_from_name,
     load_frames,
     summarize,
+    video_aspect,
 )
 
 GRID = {
     "confirm_after_transition_s": (0.1, 0.2, 0.3),
     "confirm_without_transition_s": (1.0, 1.5, 2.0),
     "max_gap_s": (0.5, 1.0, 1.5),
-    "transition_window_s": (1.0, 1.5, 2.0),
-    "upright_aspect_ratio": (0.5, 0.6, 0.7),
+    "transition_window_s": (0.75, 1.0, 1.5),
+    "upright_aspect_ratio": (0.55, 0.67, 0.8),
 }
 SHORT = {
     "confirm_after_transition_s": "conf_tr",
@@ -88,8 +89,13 @@ def main() -> int:
         print(f"Falta la caché en {cache_dir}. Corre antes evaluar.py con los mismos valores.")
         return 1
 
-    frames = {p.stem: (bool(label_from_name(p)), load_frames(cache_dir / f"{p.stem}.json"))
-              for p in clips}
+    frames = {
+        p.stem: (
+            bool(label_from_name(p)),
+            load_frames(cache_dir / f"{p.stem}.json", video_aspect(p)),
+        )
+        for p in clips
+    }
 
     # Mitades equilibradas: se alternan los clips de caída y los de actividad cotidiana.
     falls = [name for name, (is_fall, _) in frames.items() if is_fall]

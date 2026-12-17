@@ -36,6 +36,7 @@ from vigia_node.evaluation import (
     load_frames,
     save_frames,
     summarize,
+    video_aspect,
 )
 
 CRITERIA = ("geometric-v1", "geometric-v2")
@@ -73,13 +74,17 @@ def load_or_detect(clips: list[Path], args: argparse.Namespace) -> dict[Path, li
     detected = {}
     for i, clip in enumerate(clips, 1):
         cache_file = cache_dir / f"{clip.stem}.json"
+        aspect = video_aspect(clip)
+        if aspect is None:
+            print(f"  [{i}/{len(clips)}] no se pudo leer {clip.name}; se omite")
+            continue
         if cache_file.exists():
-            detected[clip] = load_frames(cache_file)
+            detected[clip] = load_frames(cache_file, aspect)
             continue
         print(f"  [{i}/{len(clips)}] detectando {clip.name}…", flush=True)
         started = time.perf_counter()
         frames = detect_clip(clip, UltralyticsPoseTracker(detector), args.fps)
-        save_frames(cache_file, frames)
+        save_frames(cache_file, frames, aspect)
         detected[clip] = frames
         print(f"           {len(frames)} cuadros en {time.perf_counter() - started:.1f} s")
     return detected

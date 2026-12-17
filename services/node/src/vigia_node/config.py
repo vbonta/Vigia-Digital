@@ -7,15 +7,20 @@ a un nodo que arranca y vigila a medias.
 import os
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit, urlunsplit
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from vigia_common import Slug
 
 _ENV_VAR = re.compile(r"\$\{([A-Z0-9_]+)\}")
+_WEBCAM = re.compile(r"^webcam:(\d{1,2})$")
+
+Coordinate = Annotated[float, Field(ge=0.0, le=1.0)]
+Zone = Annotated[list[tuple[Coordinate, Coordinate]], Field(min_length=3, max_length=32)]
+"""Polígono en coordenadas normalizadas de la imagen (0 a 1), de 3 a 32 vértices."""
 
 
 class _Section(BaseModel):
@@ -56,10 +61,12 @@ class DetectorConfig(_Section):
 class CriterionConfig(_Section):
     name: Literal["geometric-v1", "geometric-v2"] = "geometric-v2"
 
-    # Comunes
-    min_aspect_ratio: float = Field(default=1.0, gt=0.0)
+    # Comunes. Las proporciones son ancho/alto de la caja en píxeles: valen igual en
+    # cámaras 4:3 y 16:9. (Hasta la versión 0.1 se medían en coordenadas normalizadas;
+    # en 640×480 los umbrales de entonces, 1,0 / 0,9 / 0,5, equivalen a los de ahora.)
+    min_aspect_ratio: float = Field(default=1.33, gt=0.0)
     """Ancho/alto desde el cual una persona se considera horizontal."""
-    exit_aspect_ratio: float = Field(default=0.9, gt=0.0)
+    exit_aspect_ratio: float = Field(default=1.2, gt=0.0)
     cooldown_s: float = Field(default=30.0, ge=0.0)
     min_score: float = Field(default=0.0, ge=0.0, lt=1.0)
     """Descarta detecciones con confianza menor. 0 = usar todas las del detector."""
@@ -72,7 +79,7 @@ class CriterionConfig(_Section):
     # cruzada en dos mitades) sobre los 70 clips de UR Fall: 25 de 30 caídas y 2 de 40
     # falsas alarmas (F1 0,88). Donde varios valores daban lo mismo, se eligió el más
     # robusto: 3 cuadros de confirmación en vez de 2 y el corte tolerado intermedio.
-    upright_aspect_ratio: float = Field(default=0.5, gt=0.0)
+    upright_aspect_ratio: float = Field(default=0.67, gt=0.0)
     """Bajo esta proporción, la persona se considera de pie."""
     transition_window_s: float = Field(default=1.0, gt=0.0, le=10.0)
     """Si alguien estuvo de pie hasta este tiempo antes, hubo transición (posible caída)."""
@@ -80,6 +87,10 @@ class CriterionConfig(_Section):
     confirm_without_transition_s: float = Field(default=2.0, ge=0.0, le=30.0)
     max_gap_s: float = Field(default=1.0, ge=0.0, le=5.0)
     """Cortes del detector más breves que esto no interrumpen un episodio horizontal."""
+
+    # Zonas de cama (ambos criterios)
+    bed_overlap: float = Field(default=0.5, gt=0.0, le=1.0)
+    """Fracción de la caja dentro de una zona de cama para considerar que está en la cama."""
 
     @model_validator(mode="after")
     def _coherent(self) -> "CriterionConfig":
@@ -100,12 +111,35 @@ class CameraConfig(_Section):
     room_id: Slug
     bed_id: Slug | None = None
     source: str = Field(min_length=1)
+    """URL RTSP o HTTP, ruta a un archivo de video, o `webcam:0` para una cámara USB."""
     realtime: bool = True
     loop: bool = False
+    bed_zones: list[Zone] = Field(default_factory=list, max_length=8)
+    """Colchones visibles en esta cámara. Dibújalos con tools/zonas.py."""
+
+    @field_validator("source")
+    @classmethod
+    def check_source(cls, value: str) -> str:
+        if value.startswith("webcam") and not _WEBCAM.match(value):
+            raise ValueError("Para una cámara USB usa webcam:0, webcam:1, etc.")
+        return value
+
+    @property
+    def is_webcam(self) -> bool:
+        return _WEBCAM.match(self.source) is not None
 
     @property
     def is_stream(self) -> bool:
-        return self.source.startswith(("rtsp://", "rtsps://", "http://", "https://"))
+        """Fuente en vivo (cámara IP o USB), a diferencia de un archivo."""
+        return self.is_webcam or self.source.startswith(
+            ("rtsp://", "rtsps://", "http://", "https://")
+        )
+
+    @property
+    def capture_target(self) -> str | int:
+        """Lo que recibe cv2.VideoCapture: el número de la cámara USB, o la fuente tal cual."""
+        match = _WEBCAM.match(self.source)
+        return int(match.group(1)) if match else self.source
 
     @property
     def safe_source(self) -> str:
@@ -158,7 +192,8 @@ def redact_url(url: str) -> str:
 
 def load_config(path: str | Path, environ: dict[str, str] | None = None) -> NodeConfig:
     """Lee y valida la configuración. Las fuentes de cámara admiten ${VARIABLE}."""
-    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    # utf-8-sig: acepta archivos guardados con BOM por el Bloc de notas o PowerShell 5.
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(raw, dict):
         raise ValueError("El archivo de configuración debe ser un objeto YAML")
     for camera in raw.get("cameras") or []:

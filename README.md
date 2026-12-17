@@ -27,7 +27,7 @@ vigia-digital/
 
 - Python 3.12 o superior
 - Docker Desktop (para Postgres, Mosquitto y Keycloak en desarrollo)
-- Una cámara IP con RTSP, o un archivo de video para probar
+- Una cámara IP con RTSP, una webcam o un archivo de video (ver "Probar en vivo con una webcam" en `services/node/README.md`)
 
 ## Puesta en marcha (Windows, PowerShell)
 
@@ -67,12 +67,15 @@ ruff check .
 
 | Herramienta | Para qué sirve |
 | --- | --- |
-| `tools/diagnostico_clip.py` | Muestra cuadro a cuadro qué ve el detector en un clip y qué decide el criterio. Con `--ver`, abre el video con los recuadros |
+| `tools/diagnostico_clip.py` | Muestra qué ve el detector y qué decide el criterio, en un clip, una webcam o una cámara IP. Con `--config` usa la configuración del nodo (zonas incluidas); con `--ver`, abre una ventana con los recuadros |
+| `tools/zonas.py` | Dibuja con el mouse las zonas de cama de una cámara e imprime el bloque para `config.yaml` |
 | `tools/evaluar.py` | Mide los criterios sobre una carpeta de clips `*-fall-*` y `*-adl-*` y los compara con la línea base de la tesis (26 de 30 caídas, 7 de 40 falsas alarmas) |
 | `tools/barrido.py` | Prueba cientos de combinaciones de parámetros de `geometric-v2` sobre la caché, con validación cruzada para no sobreajustar |
 
 ```powershell
 python tools/diagnostico_clip.py ruta/al/clip.mp4 --ver
+python tools/diagnostico_clip.py webcam:0 --ver
+python tools/zonas.py webcam:0
 python tools/evaluar.py ruta/a/goldset --detalle --csv resultados/evaluacion.csv
 python tools/evaluar.py ruta/a/goldset --criterio geometric-v2 --param max_gap_s=0.8
 python tools/barrido.py ruta/a/goldset

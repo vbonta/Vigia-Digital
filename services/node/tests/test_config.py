@@ -65,3 +65,12 @@ def test_redact_url(url, expected):
 
 def test_expand_env_leaves_plain_text():
     assert expand_env("video.mp4", environ={}) == "video.mp4"
+
+
+def test_loads_config_saved_with_bom(tmp_path):
+    # El Bloc de notas y PowerShell 5 guardan UTF-8 con BOM.
+    path = tmp_path / "config.yaml"
+    text = "hospital_id: casa\nunit_id: prueba\nnode_id: nodo-01\ncameras:\n"
+    text += "  - id: webcam\n    room_id: pieza\n    source: webcam:0\n"
+    path.write_text(text, encoding="utf-8-sig")
+    assert load_config(path).cameras[0].capture_target == 0

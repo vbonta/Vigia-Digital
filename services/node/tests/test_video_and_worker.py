@@ -79,11 +79,12 @@ class RecordingTransport:
         return True
 
 
-def test_worker_detects_fall_end_to_end(tmp_path, node_config, criterion_config):
+def run_worker(tmp_path, node_config, criterion_config, **camera_options):
     path = tmp_path / "video.avi"
     write_video(path, frames=40, fps=10)  # 4 s de video
-    camera = CameraConfig(id="cam-prueba", room_id="sala-prueba", source=str(path), realtime=False)
-
+    camera = CameraConfig(
+        id="cam-prueba", room_id="sala-prueba", source=str(path), realtime=False, **camera_options
+    )
     transport = RecordingTransport()
     publisher = EventPublisher(transport, Spool(tmp_path / "spool"))
     publisher.start()
@@ -97,6 +98,11 @@ def test_worker_detects_fall_end_to_end(tmp_path, node_config, criterion_config)
     )
     worker.start()
     worker.join(timeout=10)
+    return worker, transport
+
+
+def test_worker_detects_fall_end_to_end(tmp_path, node_config, criterion_config):
+    worker, transport = run_worker(tmp_path, node_config, criterion_config)
 
     assert worker.events_published == 1
     _, payload = transport.sent[0]
@@ -106,3 +112,10 @@ def test_worker_detects_fall_end_to_end(tmp_path, node_config, criterion_config)
     assert event.bbox is not None and event.bbox.aspect_ratio > 1
     # Terminado el archivo, la cámara se informa fuera de línea.
     assert worker.status().state is CameraState.OFFLINE
+
+
+def test_worker_ignores_person_lying_in_a_bed_zone(tmp_path, node_config, criterion_config):
+    # La persona acostada del detector falso ocupa (0,1, 0,1)-(0,6, 0,25): dentro de la cama.
+    bed = [(0.05, 0.05), (0.7, 0.05), (0.7, 0.3), (0.05, 0.3)]
+    worker, _ = run_worker(tmp_path, node_config, criterion_config, bed_zones=[bed])
+    assert worker.events_published == 0

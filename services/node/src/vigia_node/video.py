@@ -1,4 +1,4 @@
-"""Lectura de video desde cámaras RTSP o archivos.
+"""Lectura de video desde cámaras (RTSP o USB) o archivos.
 
 - Cámaras: un hilo lee sin pausa y guarda solo el cuadro más reciente. Así el análisis
   nunca se atrasa acumulando cuadros viejos, que es la causa típica de latencia en RTSP.
@@ -66,7 +66,7 @@ class VideoSource:
         self,
         camera: CameraConfig,
         target_fps: float,
-        open_capture: Callable[[str], cv2.VideoCapture] = cv2.VideoCapture,
+        open_capture: Callable[[str | int], cv2.VideoCapture] = cv2.VideoCapture,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -91,7 +91,7 @@ class VideoSource:
         start = self._clock()
         offset = 0.0
         while not stop.is_set():
-            capture = self._open(self._camera.source)
+            capture = self._open(self._camera.capture_target)
             if not capture.isOpened():
                 self.error = f"No se pudo abrir {self._camera.safe_source}"
                 log.error(self.error)
@@ -147,7 +147,7 @@ class _LatestFrameReader(threading.Thread):
     def __init__(
         self,
         camera: CameraConfig,
-        open_capture: Callable[[str], cv2.VideoCapture],
+        open_capture: Callable[[str | int], cv2.VideoCapture],
         clock: Callable[[], float],
         sleep: Callable[[float], None],
         stop: threading.Event,
@@ -182,7 +182,7 @@ class _LatestFrameReader(threading.Thread):
     def run(self) -> None:
         backoff = 1.0
         while not self._should_stop():
-            capture = self._open(self._camera.source)
+            capture = self._open(self._camera.capture_target)
             capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             if not capture.isOpened():
                 self.error = f"Sin conexión con {self._camera.safe_source}"

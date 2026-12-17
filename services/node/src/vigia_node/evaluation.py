@@ -69,21 +69,49 @@ def detect_clip(path: Path, tracker: PoseTracker, fps: float) -> DetectedFrames:
     return frames
 
 
-def save_frames(path: Path, frames: DetectedFrames) -> None:
+def video_aspect(path: Path) -> float | None:
+    """Ancho/alto del video en píxeles, leído de su cabecera (sin decodificar cuadros)."""
+    capture = cv2.VideoCapture(str(path))
+    try:
+        width = capture.get(cv2.CAP_PROP_FRAME_WIDTH)
+        height = capture.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    finally:
+        capture.release()
+    return width / height if width > 0 and height > 0 else None
+
+
+def save_frames(path: Path, frames: DetectedFrames, frame_aspect: float) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    data = [
-        [round(t, 4), [[*map(lambda v: round(v, 5), p.bbox), round(p.score, 4), p.track_id]
-                       for p in persons]]
-        for t, persons in frames
-    ]
+    data = {
+        "version": 2,
+        "frame_aspect": frame_aspect,
+        "frames": [
+            [round(t, 4), [[*(round(v, 5) for v in p.bbox), round(p.score, 4), p.track_id]
+                           for p in persons]]
+            for t, persons in frames
+        ],
+    }
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def load_frames(path: Path) -> DetectedFrames:
+def load_frames(path: Path, frame_aspect: float | None = None) -> DetectedFrames:
+    """Lee una caché de detecciones.
+
+    Las cachés nuevas guardan el formato de la imagen. Las de la primera versión (una
+    lista, sin formato) lo toman de `frame_aspect`, que se lee del video con
+    `video_aspect`: así no hay que volver a correr el detector.
+    """
     data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        frame_aspect, rows = data["frame_aspect"], data["frames"]
+    elif frame_aspect is None:
+        raise ValueError(f"{path.name}: caché antigua sin formato de imagen; indica frame_aspect")
+    else:
+        rows = data
     return [
-        (t, [Person(bbox=tuple(row[:4]), score=row[4], track_id=row[5]) for row in persons])
-        for t, persons in data
+        (t, [Person(bbox=tuple(row[:4]), score=row[4], track_id=row[5],
+                    frame_aspect=frame_aspect) for row in persons])
+        for t, persons in rows
     ]
 
 

@@ -5,11 +5,18 @@ from vigia_node.criteria import GeometricFallCriterionV2, build_criterion
 from vigia_node.detection import Person
 
 
-def p(ratio: float, score: float = 0.8, track_id: int | None = 1) -> Person:
-    """Persona con una proporción ancho/alto dada."""
+def p(
+    ratio: float, score: float = 0.8, track_id: int | None = 1, frame_aspect: float = 1.0
+) -> Person:
+    """Persona con una proporción ancho/alto dada, en coordenadas normalizadas."""
     height = 0.3
     bbox = (0.1, 0.1, 0.1 + ratio * height, 0.1 + height)
-    return Person(bbox=bbox, score=score, track_id=track_id)
+    return Person(bbox=bbox, score=score, track_id=track_id, frame_aspect=frame_aspect)
+
+
+def u(ratio: float, score: float = 0.8, track_id: int | None = 1) -> Person:
+    """Persona medida en UR Fall (640×480): proporción normalizada, imagen 4:3."""
+    return p(ratio, score, track_id, frame_aspect=4 / 3)
 
 
 def run(criterion, frames, fps=10.0):
@@ -34,11 +41,11 @@ def test_factory_builds_v2(config):
 # Secuencia real de rgb-fall-02 medida con diagnostico_clip.py (modelo de pose, umbral 0,25):
 # de pie, inclinándose, perdida 0,7 s durante la caída y de nuevo visible en el suelo.
 RGB_FALL_02 = (
-    [[p(0.33)]] * 14
-    + [[p(r)] for r in (0.34, 0.35, 0.36, 0.37, 0.40, 0.42, 0.46, 0.52, 0.61, 0.69)]
+    [[u(0.33)]] * 14
+    + [[u(r)] for r in (0.34, 0.35, 0.36, 0.37, 0.40, 0.42, 0.46, 0.52, 0.61, 0.69)]
     + [[]] * 7
-    + [[p(3.04, 0.41, 6)], [p(3.05, 0.48, 6)], [p(3.04, 0.51, 6)], [p(3.04, 0.44, 6)]]
-    + [[p(3.07, 0.32, 6)], []]
+    + [[u(3.04, 0.41, 6)], [u(3.05, 0.48, 6)], [u(3.04, 0.51, 6)], [u(3.04, 0.44, 6)]]
+    + [[u(3.07, 0.32, 6)], []]
 )
 
 
@@ -47,7 +54,7 @@ def test_rgb_fall_02_with_wide_transition_window(config):
     # El v1 no alertaba: solo 0,4 s visible en el suelo y con cortes.
     cfg = config.model_copy(
         update={
-            "upright_aspect_ratio": 0.6,
+            "upright_aspect_ratio": 0.8,
             "transition_window_s": 1.5,
             "confirm_after_transition_s": 0.3,
         }
@@ -56,12 +63,12 @@ def test_rgb_fall_02_with_wide_transition_window(config):
 
 
 def test_rgb_fall_02_with_defaults_waits_on_the_floor(config):
-    # Con los valores por defecto (de pie bajo 0,5, ventana de 1 s), la última vez que se
+    # Con los valores por defecto (de pie bajo 0,67, ventana de 1 s), la última vez que se
     # la vio de pie fue 1,1 s antes de verla en el suelo: no cuenta como transición y se
     # exigen 2 s. El clip termina antes, pero en una cámara real la persona sigue en el
     # suelo y la alerta llega a los 2 s.
     assert run(GeometricFallCriterionV2(config), RGB_FALL_02) == []
-    still_on_floor = [[p(3.05, 0.45, 6)]] * 20
+    still_on_floor = [[u(3.05, 0.45, 6)]] * 20
     assert run(GeometricFallCriterionV2(config), RGB_FALL_02 + still_on_floor) == [5.1]
 
 
@@ -112,7 +119,7 @@ def test_min_score_filters_weak_detections(config):
 
 def test_rejects_upright_above_horizontal_threshold():
     with pytest.raises(ValueError):
-        CriterionConfig(name="geometric-v2", upright_aspect_ratio=1.2)
+        CriterionConfig(name="geometric-v2", upright_aspect_ratio=1.5)
 
 
 def test_episode_state_is_visible_while_confirming(config):
@@ -126,3 +133,11 @@ def test_episode_state_is_visible_while_confirming(config):
     assert state.required_s == pytest.approx(0.2)
     criterion.update([], 2.0)  # más de max_gap_s sin nadie horizontal
     assert criterion.episode is None
+
+
+def test_same_posture_gives_same_ratio_in_4_3_and_16_9():
+    # Una persona 1,5 veces más ancha que alta, en píxeles, vista por dos cámaras.
+    in_4_3 = Person(bbox=(0.1, 0.5, 0.1 + 0.3 * 1.5 * 3 / 4, 0.8), score=0.9, frame_aspect=4 / 3)
+    in_16_9 = Person(bbox=(0.1, 0.5, 0.1 + 0.3 * 1.5 * 9 / 16, 0.8), score=0.9, frame_aspect=16 / 9)
+    assert in_4_3.aspect_ratio == pytest.approx(1.5)
+    assert in_16_9.aspect_ratio == pytest.approx(1.5)
