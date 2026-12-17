@@ -4,18 +4,16 @@ Si algo está mal configurado, el nodo no arranca y dice qué corregir. Es prefe
 a un nodo que arranca y vigila a medias.
 """
 
-import os
 import re
 from pathlib import Path
 from typing import Annotated, Literal
-from urllib.parse import urlsplit, urlunsplit
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from vigia_common import Slug
+from vigia_common.env import expand_env, redact_url
 
-_ENV_VAR = re.compile(r"\$\{([A-Z0-9_]+)\}")
 _WEBCAM = re.compile(r"^webcam:(\d{1,2})$")
 
 Coordinate = Annotated[float, Field(ge=0.0, le=1.0)]
@@ -30,6 +28,10 @@ class _Section(BaseModel):
 class MqttConfig(_Section):
     host: str = "localhost"
     port: int = Field(default=1883, ge=1, le=65535)
+    username: str | None = None
+    """Usuario en el broker. Por convención, el id del nodo (el ACL del broker lo exige)."""
+    password: str | None = None
+    """Admite ${VARIABLE}: la clave nunca se escribe en el archivo."""
     tls: bool = False
     ca_file: Path | None = None
     cert_file: Path | None = None
@@ -168,30 +170,9 @@ class NodeConfig(_Section):
         return self
 
 
-def expand_env(value: str, environ: dict[str, str] | None = None) -> str:
-    """Reemplaza ${VARIABLE} por su valor. Falla si la variable no existe."""
-    env = os.environ if environ is None else environ
-
-    def _replace(match: re.Match[str]) -> str:
-        name = match.group(1)
-        if name not in env:
-            raise ValueError(f"Falta la variable de entorno {name}")
-        return env[name]
-
-    return _ENV_VAR.sub(_replace, value)
-
-
-def redact_url(url: str) -> str:
-    """Oculta usuario y clave de una URL (rtsp://usuario:clave@host → rtsp://***@host)."""
-    parts = urlsplit(url)
-    if not parts.netloc or "@" not in parts.netloc:
-        return url
-    host = parts.netloc.rsplit("@", 1)[1]
-    return urlunsplit((parts.scheme, f"***@{host}", parts.path, parts.query, parts.fragment))
-
-
 def load_config(path: str | Path, environ: dict[str, str] | None = None) -> NodeConfig:
-    """Lee y valida la configuración. Las fuentes de cámara admiten ${VARIABLE}."""
+    """Lee y valida la configuración. Las fuentes de cámara y la clave MQTT admiten
+    ${VARIABLE}."""
     # utf-8-sig: acepta archivos guardados con BOM por el Bloc de notas o PowerShell 5.
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(raw, dict):
@@ -199,4 +180,7 @@ def load_config(path: str | Path, environ: dict[str, str] | None = None) -> Node
     for camera in raw.get("cameras") or []:
         if isinstance(camera, dict) and isinstance(camera.get("source"), str):
             camera["source"] = expand_env(camera["source"], environ)
+    mqtt = raw.get("mqtt")
+    if isinstance(mqtt, dict) and isinstance(mqtt.get("password"), str):
+        mqtt["password"] = expand_env(mqtt["password"], environ)
     return NodeConfig.model_validate(raw)

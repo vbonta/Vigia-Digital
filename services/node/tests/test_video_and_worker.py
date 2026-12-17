@@ -3,7 +3,7 @@ import threading
 import cv2
 import numpy as np
 import pytest
-from conftest import LYING, STANDING, person
+from node_support import LYING, STANDING, person
 
 from vigia_common import CameraState, DetectionEvent
 from vigia_node.config import CameraConfig
@@ -74,7 +74,7 @@ class RecordingTransport:
     def is_connected(self) -> bool:
         return True
 
-    def publish(self, topic, payload) -> bool:
+    def publish(self, topic, payload, qos=1) -> bool:
         self.sent.append((topic, payload))
         return True
 

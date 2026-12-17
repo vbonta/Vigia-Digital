@@ -1,0 +1,9 @@
+# Permisos por tópico. El usuario de cada nodo es su id (p. ej., nodo-01).
+
+# El nodo maestro lee lo de su hospital.
+user maestro
+topic read vigia/v1/#
+
+# Cada nodo solo escribe en sus propios tópicos: no puede publicar a nombre de otro.
+pattern write vigia/v1/+/+/node/%u/events
+pattern write vigia/v1/+/+/node/%u/heartbeat

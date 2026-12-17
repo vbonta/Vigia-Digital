@@ -1,0 +1,19 @@
+# Broker del laboratorio. Antes de levantarlo, crea los usuarios (ver infra/lab/README.md).
+# Uso: docker compose -f infra/lab/docker-compose.yml up -d
+
+name: vigia-lab
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    restart: unless-stopped
+    ports:
+      - "1883:1883"   # toda la red del laboratorio: los nodos están en otros equipos
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - ./mosquitto/acl:/mosquitto/config/acl:ro
+      - ./mosquitto/passwd:/mosquitto/config/passwd:ro
+      - mqttdata:/mosquitto/data
+
+volumes:
+  mqttdata:

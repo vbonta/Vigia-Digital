@@ -117,6 +117,9 @@ class CameraState(StrEnum):
 
 class CameraStatus(_Message):
     camera_id: Slug
+    room_id: Slug
+    """Sala que vigila la cámara: con esto el maestro sabe qué salas tienen cobertura."""
+    bed_id: Slug | None = None
     state: CameraState
     fps: float = Field(ge=0.0)
     last_frame_at: datetime | None = None

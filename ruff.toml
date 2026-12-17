@@ -6,7 +6,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
 ignore = []
 
 [lint.per-file-ignores]
-"**/tests/**" = ["S101"]
+"**/tests/**" = ["S101", "S105", "S106"]  # assert y claves de prueba
 
 [lint.isort]
-known-first-party = ["vigia_common", "vigia_node"]
+known-first-party = ["vigia_common", "vigia_node", "vigia_master"]

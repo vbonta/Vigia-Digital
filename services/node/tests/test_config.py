@@ -74,3 +74,15 @@ def test_loads_config_saved_with_bom(tmp_path):
     text += "  - id: webcam\n    room_id: pieza\n    source: webcam:0\n"
     path.write_text(text, encoding="utf-8-sig")
     assert load_config(path).cameras[0].capture_target == 0
+
+
+def test_mqtt_password_comes_from_environment(tmp_path):
+    path = tmp_path / "config.yaml"
+    path.write_text(
+        "hospital_id: casa\nunit_id: prueba\nnode_id: nodo-01\n"
+        "mqtt:\n  username: nodo-01\n  password: ${CLAVE_MQTT}\n"
+        "cameras:\n  - id: webcam\n    room_id: pieza\n    source: webcam:0\n",
+        encoding="utf-8",
+    )
+    config = load_config(path, environ={"CLAVE_MQTT": "secreta"})
+    assert config.mqtt.password == "secreta"

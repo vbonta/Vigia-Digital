@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Vigía Digital · Estación</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/panel.css" />
+    <script type="module" src="/static/panel.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="logo" aria-hidden="true"></span>
+          <span id="unit-name">Vigía Digital</span>
+        </div>
+        <div id="coverage-summary" class="summary" aria-live="polite"></div>
+        <div class="status">
+          <button id="sound-status" class="chip" type="button"></button>
+          <span id="connection" class="chip" role="status"></span>
+          <time id="clock" class="clock"></time>
+        </div>
+      </header>
+
+      <section id="warnings" class="warnings" aria-live="assertive"></section>
+
+      <main class="layout">
+        <section class="alerts-column" aria-labelledby="alerts-title">
+          <h2 id="alerts-title" class="section-title">Alertas</h2>
+          <div id="alerts" class="alerts" aria-live="assertive"></div>
+        </section>
+        <aside class="side-column">
+          <h2 class="section-title">Salas</h2>
+          <div id="rooms" class="rooms"></div>
+          <h2 class="section-title">Cerradas recientemente</h2>
+          <ol id="closed" class="closed"></ol>
+          <button id="test-sound" class="ghost" type="button">Probar sonido</button>
+        </aside>
+      </main>
+    </div>
+
+    <div id="overlay" class="overlay" hidden></div>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <dialog id="action-dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
+  </body>
+</html>

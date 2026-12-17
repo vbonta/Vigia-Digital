@@ -1,0 +1,222 @@
+/* Panel de la estación de enfermería.
+   Oscuro para no encandilar de noche; el rojo queda reservado para las caídas.
+   Ningún estado depende solo del color: siempre hay texto o un símbolo. */
+
+:root {
+  --bg: #0d1218;
+  --surface: #161e27;
+  --surface-2: #1d2733;
+  --border: #2b3846;
+  --text: #edf2f7;
+  --muted: #9fb0c0;
+  --ok: #34c77b;
+  --warn: #f2b53a;
+  --danger: #ef4b52;
+  --danger-strong: #b3141b;
+  --info: #4c8dff;
+  --focus: #ffd166;
+  --radius: 14px;
+  font-family: system-ui, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  font-size: 18px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.app {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  height: 100vh;
+  border: 8px solid transparent;
+}
+
+/* --- Barra superior ------------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.25rem; }
+.logo {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, var(--text) 0 22%, transparent 23%), var(--info);
+}
+.summary { flex: 1; color: var(--muted); }
+.summary strong { color: var(--text); }
+.status { display: flex; align-items: center; gap: 12px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border); font-size: 0.9rem;
+}
+.chip::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.chip.ok::before { background: var(--ok); }
+.chip.bad { border-color: var(--danger); }
+.chip.bad::before { background: var(--danger); }
+.clock { font-variant-numeric: tabular-nums; font-size: 1.4rem; font-weight: 600; min-width: 4ch; }
+
+/* --- Avisos técnicos --------------------------------------------------------- */
+
+.warnings:empty { display: none; }
+.warnings { display: grid; gap: 6px; padding: 10px 18px 0; }
+.warning {
+  padding: 10px 14px; border-radius: 10px; border-left: 6px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, var(--surface));
+}
+.warning.critica { border-left-color: var(--danger); background: color-mix(in srgb, var(--danger) 22%, var(--surface)); font-weight: 600; }
+.warning::before { content: "⚠ "; }
+
+/* --- Diseño general ---------------------------------------------------------- */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr);
+  gap: 18px;
+  padding: 14px 18px 18px;
+  min-height: 0;
+}
+.alerts-column, .side-column { min-height: 0; overflow-y: auto; }
+.section-title {
+  margin: 4px 0 10px; font-size: 0.85rem; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--muted);
+}
+.side-column .section-title:not(:first-child) { margin-top: 22px; }
+
+/* --- Alertas ----------------------------------------------------------------- */
+
+.alerts { display: grid; gap: 14px; }
+.calm {
+  display: grid; place-items: center; gap: 8px; text-align: center;
+  min-height: 46vh; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted);
+}
+.calm strong { font-size: 2rem; color: var(--text); }
+.calm .mark { font-size: 3rem; color: var(--ok); }
+
+.alert-card {
+  display: grid; gap: 10px;
+  padding: 18px 22px; border-radius: var(--radius);
+  background: var(--surface); border: 2px solid var(--border);
+}
+.alert-card.fall.abierta { background: var(--danger-strong); border-color: #ff8a8f; }
+.alert-card.fall.abierta.overdue { box-shadow: 0 0 0 6px #ffd5d7; }
+.alert-card.imminent_risk.abierta { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 20%, var(--surface)); }
+.alert-card.tomada { border-color: var(--info); }
+
+.alert-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.alert-type { font-weight: 800; letter-spacing: 0.06em; font-size: 1.1rem; }
+.alert-type::before { content: "▲ "; }
+.alert-card.tomada .alert-type::before { content: "● "; }
+.alert-elapsed { font-variant-numeric: tabular-nums; font-size: 1.2rem; font-weight: 600; }
+.alert-place { font-size: 3rem; font-weight: 800; line-height: 1.1; }
+.alert-place .bed { font-weight: 600; opacity: 0.85; }
+.alert-meta { font-size: 1.05rem; }
+.alert-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
+
+.primary, .secondary, .ghost, .option {
+  min-height: 60px; padding: 0 28px; border-radius: 12px; font-weight: 700; border: 2px solid transparent;
+}
+.primary { background: #ffffff; color: #111; font-size: 1.4rem; min-width: 200px; }
+.alert-card.tomada .primary, .dialog .primary { background: var(--info); color: #fff; }
+.secondary { background: transparent; border-color: currentColor; }
+.ghost { background: transparent; border-color: var(--border); color: var(--muted); min-height: 48px; margin-top: 22px; }
+
+/* --- Salas ------------------------------------------------------------------- */
+
+.rooms { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.room {
+  padding: 12px; border-radius: 12px; background: var(--surface);
+  border: 2px solid var(--border); display: grid; gap: 4px;
+}
+.room-name { font-weight: 700; }
+.room-state { font-size: 0.9rem; color: var(--muted); }
+.room-state::before { margin-right: 6px; }
+.room.vigilada .room-state::before { content: "✓"; color: var(--ok); }
+.room.degradada { border-color: var(--warn); }
+.room.degradada .room-state::before { content: "!"; color: var(--warn); font-weight: 800; }
+.room.sin_cobertura { border-color: var(--danger); }
+.room.sin_cobertura .room-state::before { content: "✕"; color: var(--danger); }
+.room.sin_camara .room-state::before { content: "–"; }
+.room.with-alert { background: var(--danger-strong); border-color: #ff8a8f; }
+.room-alert { font-weight: 800; font-size: 0.9rem; letter-spacing: 0.04em; }
+.room-alert::before { content: "▲ "; }
+.room.with-alert .room-state { color: var(--text); }
+.room.unknown { opacity: 0.6; }
+
+.closed { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; color: var(--muted); }
+.closed li { padding: 8px 12px; border-radius: 10px; background: var(--surface); font-size: 0.95rem; }
+.closed li strong { color: var(--text); font-weight: 600; }
+.closed:empty::after { content: "Sin alertas cerradas en las últimas horas."; }
+
+/* --- Alarma visual: marco rojo que pulsa una vez por segundo (bajo 3 destellos/s) --- */
+
+body.alarm-high .app { animation: frame 1s steps(1, end) infinite; }
+body.alarm-medium .app { border-color: var(--warn); }
+@keyframes frame {
+  0% { border-color: var(--danger); }
+  50% { border-color: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.alarm-high .app { animation: none; border-color: var(--danger); }
+}
+
+/* --- Capas: sin conexión, sin registro, sonido bloqueado --------------------------- */
+
+.overlay {
+  position: fixed; inset: 0; z-index: 10;
+  display: grid; place-items: center;
+  background: rgb(5 8 12 / 0.97); padding: 32px; text-align: center;
+}
+.overlay[hidden] { display: none; }
+.overlay .box { max-width: 760px; display: grid; gap: 16px; }
+.overlay h1 { font-size: 2.4rem; margin: 0; }
+.overlay p { font-size: 1.25rem; color: var(--muted); margin: 0; }
+.overlay.bad h1::before { content: "⚠ "; color: var(--danger); }
+
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 30;
+  padding: 14px 22px; border-radius: 12px; background: var(--surface-2);
+  border: 1px solid var(--border); font-size: 1.1rem; box-shadow: 0 10px 30px rgb(0 0 0 / 0.4);
+}
+.toast[hidden] { display: none; }
+
+/* --- Diálogo de acciones (Voy, cerrar, PIN) --------------------------------------- */
+
+.dialog {
+  width: min(720px, 92vw); padding: 26px; border-radius: 18px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+}
+.dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+.dialog h2 { margin: 0 0 6px; font-size: 1.6rem; }
+.dialog .context { margin: 0 0 18px; color: var(--muted); }
+.dialog .message { min-height: 1.6em; margin: 12px 0 0; color: #ffb3b6; font-weight: 600; }
+.options { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.option { background: var(--surface-2); border-color: var(--border); text-align: left; padding: 12px 16px; }
+.option:hover { border-color: var(--info); }
+.dialog-footer { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
+
+.pin-dots { display: flex; justify-content: center; gap: 14px; margin: 8px 0 18px; }
+.pin-dots span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); }
+.pin-dots span.filled { background: var(--text); border-color: var(--text); }
+.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-width: 420px; margin: 0 auto; }
+.keypad button {
+  min-height: 72px; font-size: 1.8rem; font-weight: 700; border-radius: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.keypad button.small { font-size: 1rem; }
+
+/* --- Páginas simples (registro de la estación) ----------------------------------- */
+
+body.page { overflow: auto; display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+.page-card { max-width: 640px; background: var(--surface); padding: 32px; border-radius: 18px; border: 1px solid var(--border); }
+.page-card h1 { margin-top: 0; }
+.page-card p { color: var(--muted); line-height: 1.5; }
+.page-card strong { color: var(--text); }

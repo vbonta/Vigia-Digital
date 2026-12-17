@@ -11,15 +11,16 @@ vigia-digital/
 ├── libs/
 │   └── vigia-common/        Contrato compartido: eventos, latidos y tópicos MQTT
 ├── services/
-│   ├── node/                Nodo de detección: cámaras → pose → criterio → eventos
-│   ├── master/              Nodo maestro (etapa 1, siguiente)
+│   ├── node/                Nodo de detección: cámaras → detector → criterio → eventos
+│   ├── master/              Nodo maestro: alertas, panel de la estación, PIN y baliza
 │   └── central/             Servidor central (etapa 2)
 ├── apps/
-│   ├── panel/               Panel web en React (etapa 1)
+│   ├── panel/               Panel de jefatura y administración en React (etapa 2)
 │   └── android/             App Android en Kotlin (etapa 3)
 ├── infra/
-│   └── dev/                 Entorno de desarrollo con Docker Compose
-├── tools/                   Diagnóstico de clips y evaluación de criterios
+│   ├── dev/                 Entorno de desarrollo con Docker Compose
+│   └── lab/                 Broker MQTT del laboratorio, con usuarios y permisos
+├── tools/                   Evaluación del detector, zonas de cama y simulador de nodo
 └── .github/workflows/       Integración continua
 ```
 
@@ -36,9 +37,10 @@ vigia-digital/
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Librería compartida y nodo de detección
+# 2. Librería compartida, nodo de detección y nodo maestro
 pip install -e libs/vigia-common
 pip install -e "services/node[detector,mqtt,dev]"
+pip install -e "services/master[dev]"
 
 # 3. Servicios de desarrollo (Postgres, Mosquitto, Keycloak)
 copy infra\dev\.env.example infra\dev\.env
@@ -53,6 +55,8 @@ copy services\node\config.example.yaml services\node\config.yaml
 vigia-node --config services/node/config.yaml
 ```
 
+El nodo maestro y el panel de la estación se ponen en marcha según `services/master/README.md`.
+
 En Linux o macOS, cambia la activación por `source .venv/bin/activate` y `copy` por `cp`.
 
 ## Pruebas
@@ -61,6 +65,7 @@ En Linux o macOS, cambia la activación por `source .venv/bin/activate` y `copy`
 pip install -e "libs/vigia-common[dev]"
 pytest
 ruff check .
+node --test "services/master/tests/js/*.test.mjs"   # lógica del panel (requiere Node 22)
 ```
 
 ## Herramientas
@@ -71,6 +76,7 @@ ruff check .
 | `tools/zonas.py` | Dibuja con el mouse las zonas de cama de una cámara e imprime el bloque para `config.yaml` |
 | `tools/evaluar.py` | Mide los criterios sobre una carpeta de clips `*-fall-*` y `*-adl-*` y los compara con la línea base de la tesis (26 de 30 caídas, 7 de 40 falsas alarmas) |
 | `tools/barrido.py` | Prueba cientos de combinaciones de parámetros de `geometric-v2` sobre la caché, con validación cruzada para no sobreajustar |
+| `tools/simular_evento.py` | Simula un nodo por MQTT (latidos, caídas, riesgo inminente) para probar el maestro y la estación sin cámaras |
 
 ```powershell
 python tools/diagnostico_clip.py ruta/al/clip.mp4 --ver

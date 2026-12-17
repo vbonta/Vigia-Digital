@@ -1,0 +1,60 @@
+# Configuración de ejemplo del nodo maestro.
+# Copia este archivo como config.yaml (que nunca se sube al repositorio) y ajústalo.
+# Las claves van en variables de entorno, con la forma ${NOMBRE}.
+
+hospital_id: hospital-demo
+unit_id: salud-mental            # debe coincidir con el unit_id de los nodos de la unidad
+unit_name: Salud Mental Adultos  # se muestra en el panel de la estación
+
+database: ./data/maestro.db
+
+mqtt:
+  host: localhost
+  port: 1883
+  # En el laboratorio, el broker exige usuario y clave:
+  # username: maestro
+  # password: ${VIGIA_MQTT_PASSWORD}
+
+web:
+  host: 127.0.0.1                # 0.0.0.0 para que la estación llegue por la red
+  port: 8000
+  public_url: http://localhost:8000
+  # La cookie de la estación solo viaja por HTTPS. En el laboratorio, mientras no haya
+  # TLS (etapa 2), ponlo en false.
+  cookie_secure: true
+
+beacon:
+  kind: ninguna                  # o http, para un relé IP en el pasillo
+  # Ejemplo con un Shelly 1 (API Gen1); la clave del relé va en una variable de entorno:
+  # kind: http
+  # on_url: http://admin:${VIGIA_RELE_CLAVE}@192.168.20.50/relay/0?turn=on
+  # off_url: http://admin:${VIGIA_RELE_CLAVE}@192.168.20.50/relay/0?turn=off
+
+alerts:
+  escalate_sound_after_s: 60     # sin tomar en este tiempo, el sonido sube de nivel
+  show_closed_hours: 12          # alertas cerradas que siguen visibles en el panel
+
+security:
+  # Secreto que se mezcla con los PIN. Se crea solo la primera vez. Guárdalo fuera de la
+  # base de datos y de sus respaldos.
+  pin_pepper_file: ./data/pin_pepper.key
+  pin_max_attempts: 5
+  pin_lockout_s: 300             # primer bloqueo; los siguientes duran el doble
+  enrollment_ttl_s: 900          # vigencia del enlace para registrar una estación
+
+# Salas y camas de la unidad. Las cámaras no se configuran aquí: cada nodo informa en
+# sus latidos qué cámaras tiene y qué sala vigila cada una.
+rooms:
+  - id: sala-1
+    name: Sala 1
+    beds:
+      - {id: cama-1, name: Cama 1}
+      - {id: cama-2, name: Cama 2}
+  - id: sala-2
+    name: Sala 2
+    beds:
+      - {id: cama-3, name: Cama 3}
+  - id: sala-3
+    name: Sala 3
+    beds:
+      - {id: cama-4, name: Cama 4}

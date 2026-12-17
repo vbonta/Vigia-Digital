@@ -23,7 +23,7 @@ class Transport(Protocol):
     def start(self, on_connected: Callable[[], None]) -> None: ...
     def stop(self) -> None: ...
     def is_connected(self) -> bool: ...
-    def publish(self, topic: str, payload: str) -> bool:
+    def publish(self, topic: str, payload: str, qos: int = 1) -> bool:
         """True si el mensaje quedó aceptado para entrega."""
         ...
 
@@ -114,7 +114,9 @@ class EventPublisher:
     def publish_heartbeat(self, beat: Heartbeat) -> None:
         if self._transport.is_connected():
             topic = topics.node_heartbeat(beat.hospital_id, beat.unit_id, beat.node_id)
-            self._transport.publish(topic, beat.model_dump_json())
+            # QoS 0: un latido viejo no sirve. Con QoS 1 el broker los acumularía mientras
+            # el maestro está caído y, al volver, harían parecer vivo a un nodo que ya no lo está.
+            self._transport.publish(topic, beat.model_dump_json(), qos=0)
 
     def flush(self) -> None:
         sent = self._spool.drain(self._transport.publish)
@@ -134,7 +136,7 @@ class ConsoleTransport:
     def is_connected(self) -> bool:
         return True
 
-    def publish(self, topic: str, payload: str) -> bool:
+    def publish(self, topic: str, payload: str, qos: int = 1) -> bool:
         if topic.endswith("/events"):
             print(f"[EVENTO] {topic}\n{payload}", flush=True)
         return True
@@ -159,6 +161,8 @@ class MqttTransport:
             client_id=client_id,
             clean_session=False,
         )
+        if config.username:
+            self._client.username_pw_set(config.username, config.password)
         if config.tls:
             self._client.tls_set(
                 ca_certs=str(config.ca_file),
@@ -181,8 +185,8 @@ class MqttTransport:
     def is_connected(self) -> bool:
         return self._connected.is_set()
 
-    def publish(self, topic: str, payload: str) -> bool:
-        info = self._client.publish(topic, payload, qos=1)
+    def publish(self, topic: str, payload: str, qos: int = 1) -> bool:
+        info = self._client.publish(topic, payload, qos=qos)
         return info.rc == self._mqtt.MQTT_ERR_SUCCESS
 
     def _handle_connect(self, client, userdata, flags, reason_code, properties) -> None:  # noqa: ANN001

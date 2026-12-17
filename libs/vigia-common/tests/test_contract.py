@@ -88,8 +88,12 @@ class TestHeartbeat:
             software_version="0.1.0",
             uptime_s=12.5,
             cameras=(
-                CameraStatus(camera_id="cam-sala-3", state=CameraState.ONLINE, fps=9.5),
-                CameraStatus(camera_id="cam-sala-4", state=CameraState.OFFLINE, fps=0),
+                CameraStatus(
+                    camera_id="cam-sala-3", room_id="sala-3", state=CameraState.ONLINE, fps=9.5
+                ),
+                CameraStatus(
+                    camera_id="cam-sala-4", room_id="sala-4", state=CameraState.OFFLINE, fps=0
+                ),
             ),
         )
         assert Heartbeat.model_validate_json(beat.model_dump_json()) == beat

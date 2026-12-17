@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vigia-master"
+version = "0.1.0"
+description = "Nodo maestro de Vigía Digital: alertas de la unidad, panel de estación, PIN y baliza"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-only" }
+dependencies = [
+    "vigia-common>=0.1.0",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "starlette>=0.46,<2",
+    "uvicorn[standard]>=0.30",
+    "paho-mqtt>=2.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27"]
+
+[project.scripts]
+vigia-master = "vigia_master.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+vigia_master = ["static/*"]

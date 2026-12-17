@@ -8,6 +8,7 @@ class FakeTransport:
     def __init__(self, connected: bool = True) -> None:
         self.connected = connected
         self.sent: list[tuple[str, str]] = []
+        self.qos: list[int] = []
         self.on_connected = None
 
     def start(self, on_connected) -> None:
@@ -19,10 +20,11 @@ class FakeTransport:
     def is_connected(self) -> bool:
         return self.connected
 
-    def publish(self, topic: str, payload: str) -> bool:
+    def publish(self, topic: str, payload: str, qos: int = 1) -> bool:
         if not self.connected:
             return False
         self.sent.append((topic, payload))
+        self.qos.append(qos)
         return True
 
     def reconnect(self) -> None:
@@ -114,3 +116,15 @@ def test_spool_drops_oldest_when_full(tmp_path):
     sent = []
     spool.drain(lambda topic, payload: sent.append(payload) or True)
     assert sent == ["2", "3", "4"]
+
+
+def test_events_use_qos1_and_heartbeats_qos0(tmp_path):
+    transport, publisher = make(tmp_path)
+    publisher.publish_event(event())
+    publisher.publish_heartbeat(
+        Heartbeat(
+            hospital_id="hospital-demo", unit_id="salud-mental", node_id="nodo-01",
+            sent_at=utcnow(), interval_s=5, software_version="0.1.0", uptime_s=1,
+        )
+    )
+    assert transport.qos == [1, 0]

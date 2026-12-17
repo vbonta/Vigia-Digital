@@ -9,6 +9,9 @@ node_id: nodo-01
 mqtt:
   host: localhost
   port: 1883
+  # En el laboratorio, el broker exige usuario (el id del nodo) y clave:
+  # username: nodo-01
+  # password: ${VIGIA_MQTT_PASSWORD}
   # En la etapa 2 se activa TLS mutuo con el certificado de este nodo.
   tls: false
 

@@ -45,3 +45,6 @@ Thumbs.db
 
 # Node
 node_modules/
+
+# Usuarios del broker del laboratorio (hash de claves)
+infra/lab/mosquitto/passwd

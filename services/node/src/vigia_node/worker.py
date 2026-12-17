@@ -113,6 +113,8 @@ class CameraWorker(threading.Thread):
             state = CameraState.ONLINE
         return CameraStatus(
             camera_id=self.camera.id,
+            room_id=self.camera.room_id,
+            bed_id=self.camera.bed_id,
             state=state,
             fps=round(fps, 1),
             last_frame_at=last_frame_at,
