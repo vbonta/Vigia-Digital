@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e "libs/vigia-common[dev]"
+          pip install -e "services/node[dev]"
+          pip install ruff pip-audit
+
+      - name: Estilo y errores comunes (ruff)
+        run: ruff check .
+
+      - name: Pruebas
+        run: pytest libs/vigia-common services/node
+
+      - name: Dependencias con vulnerabilidades conocidas
+        run: pip-audit

@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+build/
+dist/
+
+# Configuración real y secretos (nunca al repositorio)
+.env
+*.env
+config.yaml
+!**/config.example.yaml
+secrets/
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+*.keystore
+
+# Datos, modelos e imágenes
+data/
+spool/
+captures/
+*.mp4
+*.avi
+*.mkv
+*.jpg
+*.png
+*.onnx
+*.pt
+
+# Editores y sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/

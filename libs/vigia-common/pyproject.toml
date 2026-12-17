@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vigia-common"
+version = "0.1.0"
+description = "Contrato compartido de Vigía Digital: eventos, latidos y tópicos MQTT"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-only" }
+dependencies = ["pydantic>=2.6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
