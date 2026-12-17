@@ -13,13 +13,14 @@ mqtt:
   tls: false
 
 detector:
-  model: yolo26n-pose.pt      # se descarga solo la primera vez
-  confidence: 0.25
+  model: yolo26n.pt           # se descarga solo la primera vez
+  confidence: 0.15
   image_size: 640
   device: cpu
+  tracking: false             # sin seguimiento: no descarta a la persona en el suelo
 
 criterion:
-  name: geometric-v1          # o geometric-v2; compáralos antes con tools/evaluar.py
+  name: geometric-v2          # el mejor en tools/evaluar.py; geometric-v1 queda como referencia
   min_aspect_ratio: 1.0       # ancho/alto a partir del cual la persona se considera horizontal
   exit_aspect_ratio: 0.9      # (v1) histéresis: vuelve a vertical solo bajo este valor
   min_duration_s: 0.5         # (v1) tiempo horizontal sostenido antes de alertar

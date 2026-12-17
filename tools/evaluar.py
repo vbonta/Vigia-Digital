@@ -28,6 +28,7 @@ from vigia_node.evaluation import (
     ClipResult,
     Summary,
     alert_times,
+    cache_dir_for,
     detect_clip,
     label_from_name,
     load_frames,
@@ -58,9 +59,15 @@ def parse_params(pairs: list[str]) -> dict[str, float | bool]:
 def load_or_detect(clips: list[Path], args: argparse.Namespace) -> dict[Path, list]:
     from vigia_node.detection import UltralyticsPoseTracker  # solo si hace falta detectar
 
-    model_tag = Path(args.modelo).stem
-    cache_dir = Path(args.cache) / f"{model_tag}_c{args.confianza}_i{args.imgsz}_f{args.fps}"
-    detector = DetectorConfig(model=args.modelo, confidence=args.confianza, image_size=args.imgsz)
+    cache_dir = cache_dir_for(
+        Path(args.cache), args.modelo, args.confianza, args.imgsz, args.fps, args.seguimiento
+    )
+    detector = DetectorConfig(
+        model=args.modelo,
+        confidence=args.confianza,
+        image_size=args.imgsz,
+        tracking=args.seguimiento,
+    )
     detected = {}
     for i, clip in enumerate(clips, 1):
         cache_file = cache_dir / f"{clip.stem}.json"
@@ -93,10 +100,16 @@ def main() -> int:
         default=[],
         help="Ajusta un parámetro del criterio, p. ej. --param max_gap_s=0.8 (repetible)",
     )
-    parser.add_argument("--modelo", default="yolo26n-pose.pt")
+    parser.add_argument("--modelo", default="yolo26n.pt")
     parser.add_argument("--confianza", type=float, default=0.15, help="Umbral del detector")
     parser.add_argument("--imgsz", type=int, default=640, help="Tamaño de imagen del detector")
     parser.add_argument("--fps", type=float, default=10.0, help="Cuadros analizados por segundo")
+    parser.add_argument(
+        "--con-seguimiento",
+        dest="seguimiento",
+        action="store_true",
+        help="Usa seguimiento ByteTrack (por defecto se detecta cuadro a cuadro)",
+    )
     parser.add_argument("--cache", default=".cache/evaluacion")
     parser.add_argument("--csv", help="Guarda el resultado por clip en este CSV")
     parser.add_argument("--detalle", action="store_true", help="Lista caídas perdidas y alarmas")
@@ -141,7 +154,8 @@ def main() -> int:
 
     print(
         f"\nDetector {args.modelo}, confianza {args.confianza}, imagen {args.imgsz}, "
-        f"{args.fps:g} cuadros/s" + (f"; parámetros {params}" if params else "")
+        f"{args.fps:g} cuadros/s, {'con' if args.seguimiento else 'sin'} seguimiento"
+        + (f"; parámetros {params}" if params else "")
     )
     print(f"\n{'Criterio':<16}{'Caídas':<10}{'Falsas alarmas':<17}{'Sensib.':>7}"
           f"{'Precisión':>11}{'F1':>8}")

@@ -39,14 +39,22 @@ class MqttConfig(_Section):
 
 
 class DetectorConfig(_Section):
-    model: str = "yolo26n-pose.pt"
-    confidence: float = Field(default=0.25, gt=0.0, lt=1.0)
+    # Valores por defecto elegidos con tools/evaluar.py sobre los 70 clips de UR Fall:
+    # el modelo de detección sin seguimiento, con geometric-v2, iguala el F1 de la tesis
+    # (0,83) con menos falsas alarmas (4 de 40 contra 7 de 40).
+    model: str = "yolo26n.pt"
+    """Modelo de detección (p. ej., yolo26n.pt) o de pose (p. ej., yolo26n-pose.pt).
+    La prevención (etapa 6) necesitará puntos clave, es decir, un modelo de pose."""
+    confidence: float = Field(default=0.15, gt=0.0, lt=1.0)
     image_size: int = Field(default=640, ge=160, le=1920)
     device: str = "cpu"
+    tracking: bool = False
+    """Seguimiento ByteTrack. Sin él no hay identificadores por persona, pero llegan al
+    criterio también las detecciones débiles que el seguimiento descarta."""
 
 
 class CriterionConfig(_Section):
-    name: Literal["geometric-v1", "geometric-v2"] = "geometric-v1"
+    name: Literal["geometric-v1", "geometric-v2"] = "geometric-v2"
 
     # Comunes
     min_aspect_ratio: float = Field(default=1.0, gt=0.0)

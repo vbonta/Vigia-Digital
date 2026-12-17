@@ -26,18 +26,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Diagnóstico cuadro a cuadro de un clip")
     parser.add_argument("video", help="Ruta al archivo de video")
     parser.add_argument(
-        "--criterio", default="geometric-v1", choices=["geometric-v1", "geometric-v2"]
+        "--criterio", default="geometric-v2", choices=["geometric-v1", "geometric-v2"]
     )
-    parser.add_argument("--modelo", default="yolo26n-pose.pt")
+    parser.add_argument("--modelo", default="yolo26n.pt")
     parser.add_argument("--fps", type=float, default=10.0, help="Cuadros analizados por segundo")
-    parser.add_argument("--confianza", type=float, default=0.25, help="Umbral del detector")
+    parser.add_argument("--confianza", type=float, default=0.15, help="Umbral del detector")
     parser.add_argument("--proporcion", type=float, default=1.0, help="Umbral ancho/alto")
     parser.add_argument("--min-duracion", type=float, default=0.5, help="Segundos horizontal")
+    parser.add_argument(
+        "--con-seguimiento",
+        dest="seguimiento",
+        action="store_true",
+        help="Usa seguimiento ByteTrack (por defecto se detecta cuadro a cuadro)",
+    )
     parser.add_argument("--ver", action="store_true", help="Muestra el video con los recuadros")
     args = parser.parse_args()
 
     tracker = UltralyticsPoseTracker(
-        DetectorConfig(model=args.modelo, confidence=args.confianza)
+        DetectorConfig(model=args.modelo, confidence=args.confianza, tracking=args.seguimiento)
     )
     criterion = build_criterion(
         CriterionConfig(

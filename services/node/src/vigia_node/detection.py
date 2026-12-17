@@ -39,10 +39,11 @@ class PoseTracker(Protocol):
 
 
 class UltralyticsPoseTracker:
-    """YOLO26-pose de Ultralytics con seguimiento ByteTrack.
+    """Modelos YOLO de Ultralytics, con seguimiento ByteTrack opcional.
 
-    Se crea una instancia por cámara: el seguimiento guarda estado entre cuadros y no
-    debe mezclar personas de cámaras distintas.
+    Funciona con modelos de pose (personas con puntos clave) y de detección (solo
+    recuadros). Se crea una instancia por cámara: el seguimiento guarda estado entre
+    cuadros y no debe mezclar personas de cámaras distintas.
     """
 
     def __init__(self, config: DetectorConfig) -> None:
@@ -57,17 +58,18 @@ class UltralyticsPoseTracker:
         self.name = config.model.rsplit("/", 1)[-1].removesuffix(".pt").removesuffix(".onnx")
 
     def update(self, frame: np.ndarray) -> list[Person]:
-        result = self._model.track(
-            frame,
-            persist=True,
-            tracker="bytetrack.yaml",
-            classes=[0],
-            conf=self._config.confidence,
-            imgsz=self._config.image_size,
-            device=self._config.device,
-            verbose=False,
-        )[0]
-        return _to_persons(result)
+        options = {
+            "classes": [0],
+            "conf": self._config.confidence,
+            "imgsz": self._config.image_size,
+            "device": self._config.device,
+            "verbose": False,
+        }
+        if self._config.tracking:
+            result = self._model.track(frame, persist=True, tracker="bytetrack.yaml", **options)
+        else:
+            result = self._model.predict(frame, **options)
+        return _to_persons(result[0])
 
 
 def _to_persons(result) -> list[Person]:  # noqa: ANN001 - objeto de ultralytics

@@ -69,11 +69,13 @@ ruff check .
 | --- | --- |
 | `tools/diagnostico_clip.py` | Muestra cuadro a cuadro qué ve el detector en un clip y qué decide el criterio. Con `--ver`, abre el video con los recuadros |
 | `tools/evaluar.py` | Mide los criterios sobre una carpeta de clips `*-fall-*` y `*-adl-*` y los compara con la línea base de la tesis (26 de 30 caídas, 7 de 40 falsas alarmas) |
+| `tools/barrido.py` | Prueba cientos de combinaciones de parámetros de `geometric-v2` sobre la caché, con validación cruzada para no sobreajustar |
 
 ```powershell
 python tools/diagnostico_clip.py ruta/al/clip.mp4 --ver
 python tools/evaluar.py ruta/a/goldset --detalle --csv resultados/evaluacion.csv
 python tools/evaluar.py ruta/a/goldset --criterio geometric-v2 --param max_gap_s=0.8
+python tools/barrido.py ruta/a/goldset
 ```
 
 La evaluación guarda las detecciones en `.cache/evaluacion`: el modelo corre una sola vez por clip y los criterios se pueden reevaluar en segundos.

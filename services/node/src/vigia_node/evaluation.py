@@ -26,6 +26,15 @@ THESIS_BASELINE = {"falls_detected": 26, "falls_total": 30, "false_alarms": 7, "
 """Resultado del criterio geométrico en la tesis, sobre los mismos 70 clips."""
 
 
+def cache_dir_for(
+    root: Path, model: str, confidence: float, image_size: int, fps: float, tracking: bool
+) -> Path:
+    """Carpeta de caché para una combinación de detector. Cambiar cualquiera de estos
+    valores cambia lo detectado, así que cada combinación tiene su propia caché."""
+    tag = f"{Path(model).stem}_c{confidence}_i{image_size}_f{fps}"
+    return root / (tag if tracking else f"{tag}_sinseg")
+
+
 def label_from_name(path: Path) -> bool | None:
     """True si el clip es de caída, False si es una actividad cotidiana, None si no se sabe."""
     name = path.stem.lower()
