@@ -9,4 +9,4 @@ ignore = []
 "**/tests/**" = ["S101", "S105", "S106"]  # assert y claves de prueba
 
 [lint.isort]
-known-first-party = ["vigia_common", "vigia_node", "vigia_master"]
+known-first-party = ["vigia_common", "vigia_node", "vigia_master", "vigia_central"]

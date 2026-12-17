@@ -28,6 +28,7 @@ jobs:
           pip install -e "libs/vigia-common[dev]"
           pip install -e "services/node[dev]"
           pip install -e "services/master[dev]"
+          pip install -e "services/central[dev]"
           pip install ruff pip-audit
 
       - name: Estilo y errores comunes (ruff)
@@ -36,8 +37,10 @@ jobs:
       - name: Pruebas (Python)
         run: pytest
 
-      - name: Pruebas del panel (JavaScript)
-        run: node --test "services/master/tests/js/*.test.mjs"
+      - name: Pruebas de los paneles (JavaScript)
+        run: |
+          node --test "services/master/tests/js/*.test.mjs"
+          node --test "services/central/tests/js/*.test.mjs"
 
       - name: Dependencias con vulnerabilidades conocidas
         run: pip-audit

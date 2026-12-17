@@ -13,9 +13,9 @@ vigia-digital/
 ├── services/
 │   ├── node/                Nodo de detección: cámaras → detector → criterio → eventos
 │   ├── master/              Nodo maestro: alertas, panel de la estación, PIN y baliza
-│   └── central/             Servidor central (etapa 2)
+│   └── central/             Servidor central: identidad (Keycloak), roles, unidades y panel de gestión
 ├── apps/
-│   ├── panel/               Panel de jefatura y administración en React (etapa 2)
+│   ├── panel/               (el panel de gestión lo sirve services/central)
 │   └── android/             App Android en Kotlin (etapa 3)
 ├── infra/
 │   ├── dev/                 PostgreSQL y Keycloak de desarrollo (Docker Compose)
@@ -37,10 +37,11 @@ vigia-digital/
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# 2. Librería compartida, nodo de detección y nodo maestro
+# 2. Librería compartida, nodo de detección, nodo maestro y servidor central
 pip install -e libs/vigia-common
 pip install -e "services/node[detector,mqtt,dev]"
 pip install -e "services/master[dev]"
+pip install -e "services/central[dev]"
 
 # 3. Servicios de desarrollo (Postgres, Mosquitto, Keycloak)
 # Claves aleatorias en infra\dev\.env y arranque: ver infra/dev/README.md
@@ -54,7 +55,7 @@ copy services\node\config.example.yaml services\node\config.yaml
 vigia-node --config services/node/config.yaml
 ```
 
-El nodo maestro y el panel de la estación se ponen en marcha según `services/master/README.md`.
+El nodo maestro y el panel de la estación se ponen en marcha según `services/master/README.md`; el servidor central y el panel de gestión, según `services/central/README.md`.
 
 En Linux o macOS, cambia la activación por `source .venv/bin/activate` y `copy` por `cp`.
 
@@ -64,7 +65,8 @@ En Linux o macOS, cambia la activación por `source .venv/bin/activate` y `copy`
 pip install -e "libs/vigia-common[dev]"
 pytest
 ruff check .
-node --test "services/master/tests/js/*.test.mjs"   # lógica del panel (requiere Node 22)
+node --test "services/master/tests/js/*.test.mjs"    # lógica de la estación (requiere Node 22)
+node --test "services/central/tests/js/*.test.mjs"   # inicio de sesión del panel de gestión
 ```
 
 ## Herramientas

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Vigía Digital · Gestión</title>
+    <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/gestion.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <div class="brand-text">
+          <strong>Vigía Digital</strong>
+          <span id="hospital" class="muted"></span>
+        </div>
+      </div>
+      <div id="user-box" class="user-box" hidden>
+        <span id="user-name" class="user-name"></span>
+        <button id="logout" class="button secondary" type="button">Cerrar sesión</button>
+      </div>
+    </header>
+
+    <div id="idle-warning" class="banner warn" role="alert" hidden>
+      <span id="idle-text"></span>
+      <button id="stay" class="button secondary" type="button">Seguir trabajando</button>
+    </div>
+
+    <main class="content">
+      <section id="view-loading" class="view loading" aria-live="polite">
+        <p class="muted">Cargando…</p>
+      </section>
+
+      <section id="view-login" class="view login" hidden>
+        <div class="card login-card">
+          <h1>Panel de gestión</h1>
+          <p class="lead">Para jefaturas, coordinación, calidad e informática del hospital.</p>
+          <p id="login-message" class="message" role="status" hidden></p>
+          <button id="login" class="button primary wide" type="button">Iniciar sesión</button>
+          <p class="muted small">
+            Necesitas tu usuario, tu clave y el código de 6 dígitos de tu aplicación de
+            autenticación. En un computador compartido, la sesión se cierra sola si no la usas.
+          </p>
+        </div>
+      </section>
+
+      <section id="view-panel" class="view" hidden>
+        <h1 id="greeting"></h1>
+        <p id="panel-message" class="message" role="status" hidden></p>
+
+        <div class="grid">
+          <article class="card" aria-labelledby="account-title">
+            <h2 id="account-title">Tu cuenta</h2>
+            <dl class="facts">
+              <dt>Usuario</dt><dd id="me-user"></dd>
+              <dt>Correo</dt><dd id="me-email"></dd>
+              <dt>Roles</dt><dd><ul id="me-roles" class="chips"></ul></dd>
+              <dt>Unidad</dt><dd><ul id="me-units" class="plain"></ul></dd>
+            </dl>
+            <a id="account-link" class="link" target="_blank" rel="noopener noreferrer">
+              Cambiar mi clave o mi doble factor
+            </a>
+          </article>
+
+          <article class="card" aria-labelledby="units-title">
+            <h2 id="units-title">Unidades que puedes ver</h2>
+            <ul id="visible-units" class="units"></ul>
+            <p class="muted small">
+              La planilla del personal y los turnos automáticos se agregan en la siguiente
+              parte de la etapa 2.
+            </p>
+          </article>
+
+          <article class="card" aria-labelledby="session-title">
+            <h2 id="session-title">Sesión</h2>
+            <dl class="facts">
+              <dt>Aplicación</dt><dd id="session-client"></dd>
+              <dt>Token vigente hasta</dt><dd id="session-expires"></dd>
+              <dt>Última renovación</dt><dd id="session-renewed">—</dd>
+              <dt>Cierre por inactividad</dt><dd id="session-idle"></dd>
+            </dl>
+            <p class="muted small">
+              El token dura pocos minutos y se renueva solo mientras usas el panel. Vive solo
+              en la memoria de esta pestaña.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

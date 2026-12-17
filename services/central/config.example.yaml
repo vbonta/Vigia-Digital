@@ -1,0 +1,32 @@
+# Configuración del servidor central. Copia este archivo como config.yaml.
+# Este archivo no lleva secretos: el panel es un cliente público y la API solo necesita
+# las claves PÚBLICAS de Keycloak, que descarga sola.
+
+hospital_id: hospital-demo
+hospital_name: Hospital de demostración
+
+oidc:
+  # La dirección del reino tal como la ve el navegador. Debe calzar con el claim iss.
+  issuer: http://localhost:8080/realms/vigia
+  # Los tokens deben estar dirigidos a la API (lo agrega el mapper "audiencia-api").
+  audience: vigia-api
+  # Aplicaciones que pueden llamar a la API. La app Android se suma en la etapa 3.
+  clients: [vigia-panel]
+  panel_client_id: vigia-panel
+  # Solo si el servidor central no ve a Keycloak en la misma dirección que el navegador
+  # (por ejemplo, si ambos corren dentro de Docker):
+  # jwks_url: http://keycloak:8080/realms/vigia/protocol/openid-connect/certs
+  leeway_s: 30
+
+web:
+  host: 127.0.0.1
+  port: 8100
+  # Debe estar entre las direcciones de retorno del cliente vigia-panel en Keycloak.
+  public_url: http://localhost:8100
+  # Minutos sin uso antes de cerrar la sesión (computadores compartidos).
+  idle_logout_min: 15
+
+# Unidades de este hospital. El id debe coincidir con el grupo /unidades/<id> de Keycloak.
+units:
+  - id: salud-mental
+    name: Salud Mental Adultos
