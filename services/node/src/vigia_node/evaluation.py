@@ -16,6 +16,7 @@ import cv2
 
 from vigia_node.config import CriterionConfig
 from vigia_node.criteria import build_criterion
+from vigia_node.criteria.geometric_v2 import EpisodeState, GeometricFallCriterionV2
 from vigia_node.detection import Person, PoseTracker
 from vigia_node.video import FrameSampler
 
@@ -143,4 +144,63 @@ def summarize(results: Iterable[ClipResult]) -> Summary:
         falls_detected=sum(r.alerted for r in falls),
         adl_total=len(adl),
         false_alarms=sum(r.alerted for r in adl),
+    )
+
+
+MISSED_CAUSES = {
+    "nunca_horizontal": "nunca se ve a nadie horizontal",
+    "clip_corto": "el clip termina antes de poder confirmar",
+    "interrumpido": "el episodio se corta antes de confirmar",
+}
+
+
+@dataclass(frozen=True, slots=True)
+class Explanation:
+    cause: str
+    """Una clave de MISSED_CAUSES, o "alerta" si el criterio alertó."""
+    text: str
+
+
+def explain_v2(frames: DetectedFrames, config: CriterionConfig) -> Explanation:
+    """Explica en una línea qué vio geometric-v2 en un clip.
+
+    Separa tres orígenes de una caída perdida, que se arreglan de formas distintas:
+    el detector o la geometría (nunca hay alguien horizontal), la duración del clip (no
+    alcanza el tiempo de confirmación; en una cámara real la persona seguiría en el
+    suelo) y el criterio (el episodio se corta antes de confirmar).
+    """
+    criterion = GeometricFallCriterionV2(config)
+    longest: EpisodeState | None = None
+    max_ratio = 0.0
+    for t, persons in frames:
+        decided = criterion.update(persons, t)
+        max_ratio = max(
+            [max_ratio] + [p.aspect_ratio for p in persons if p.score >= config.min_score]
+        )
+        state = criterion.episode
+        if decided and state is not None:
+            transition = "con" if state.after_transition else "sin"
+            return Explanation(
+                "alerta",
+                f"alerta a {t:.1f} s; horizontal desde {state.started_at:.1f} s, "
+                f"{transition} transición",
+            )
+        if state is not None and (longest is None or state.horizontal_s >= longest.horizontal_s):
+            longest = state
+
+    end = frames[-1][0] if frames else 0.0
+    if longest is None:
+        return Explanation(
+            "nunca_horizontal",
+            f"nunca horizontal (proporción máxima {max_ratio:.2f}; clip de {end:.1f} s)",
+        )
+    transition = "con" if longest.after_transition else "sin"
+    cause = (
+        "clip_corto" if longest.started_at + longest.required_s > end else "interrumpido"
+    )
+    return Explanation(
+        cause,
+        f"horizontal {longest.horizontal_s:.1f} s desde {longest.started_at:.1f} s, "
+        f"{transition} transición (pide {longest.required_s:g} s); "
+        f"el clip termina a {end:.1f} s",
     )

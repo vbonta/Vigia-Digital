@@ -9,6 +9,7 @@ from vigia_node.evaluation import (
     ClipResult,
     Summary,
     alert_times,
+    explain_v2,
     label_from_name,
     load_frames,
     save_frames,
@@ -44,7 +45,7 @@ def test_alert_times_runs_selected_criterion():
     standing = Person(bbox=(0.1, 0.1, 0.2, 0.5), score=0.9, track_id=1)
     lying = Person(bbox=(0.1, 0.6, 0.7, 0.8), score=0.9, track_id=2)
     frames = [(i / 10, [standing]) for i in range(5)] + [(0.5 + i / 10, [lying]) for i in range(6)]
-    assert alert_times(frames, CriterionConfig(name="geometric-v2")) == [pytest.approx(0.8)]
+    assert alert_times(frames, CriterionConfig(name="geometric-v2")) == [pytest.approx(0.7)]
     assert alert_times(frames, CriterionConfig(name="geometric-v1")) == [pytest.approx(1.0)]
 
 
@@ -65,3 +66,42 @@ def test_summarize_counts_clips_not_alerts():
     assert (summary.falls_detected, summary.falls_total) == (1, 2)
     assert (summary.false_alarms, summary.adl_total) == (1, 2)
     assert summary.precision == pytest.approx(0.5)
+
+
+STANDING_PERSON = Person(bbox=(0.1, 0.1, 0.2, 0.5), score=0.9, track_id=None)
+LYING_PERSON = Person(bbox=(0.1, 0.6, 0.7, 0.8), score=0.9, track_id=None)
+V2 = CriterionConfig(name="geometric-v2")
+
+
+def clip(*segments: tuple[int, Person | None]) -> list:
+    """Clip a 10 cuadros/s a partir de tramos (cuadros, persona o None)."""
+    frames, t = [], 0
+    for count, person in segments:
+        for _ in range(count):
+            frames.append((t / 10, [person] if person else []))
+            t += 1
+    return frames
+
+
+def test_explain_alert():
+    explanation = explain_v2(clip((5, STANDING_PERSON), (5, LYING_PERSON)), V2)
+    assert explanation.cause == "alerta"
+    assert "con transición" in explanation.text
+
+
+def test_explain_never_horizontal():
+    explanation = explain_v2(clip((20, STANDING_PERSON)), V2)
+    assert explanation.cause == "nunca_horizontal"
+    assert "0.25" in explanation.text  # proporción máxima vista
+
+
+def test_explain_clip_ends_before_confirming():
+    # Visible en el suelo sin transición, pero el clip termina 1 s después.
+    explanation = explain_v2(clip((20, None), (10, LYING_PERSON)), V2)
+    assert explanation.cause == "clip_corto"
+
+
+def test_explain_episode_interrupted():
+    # En el suelo 0,5 s sin transición y luego de pie el resto del clip (largo).
+    explanation = explain_v2(clip((20, None), (5, LYING_PERSON), (40, STANDING_PERSON)), V2)
+    assert explanation.cause == "interrumpido"

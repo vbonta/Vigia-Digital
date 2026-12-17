@@ -68,13 +68,16 @@ class CriterionConfig(_Section):
     min_duration_s: float = Field(default=0.5, ge=0.0, le=10.0)
     track_ttl_s: float = Field(default=3.0, gt=0.0)
 
-    # geometric-v2
-    upright_aspect_ratio: float = Field(default=0.6, gt=0.0)
+    # geometric-v2. Valores elegidos con tools/barrido.py (243 combinaciones, validación
+    # cruzada en dos mitades) sobre los 70 clips de UR Fall: 25 de 30 caídas y 2 de 40
+    # falsas alarmas (F1 0,88). Donde varios valores daban lo mismo, se eligió el más
+    # robusto: 3 cuadros de confirmación en vez de 2 y el corte tolerado intermedio.
+    upright_aspect_ratio: float = Field(default=0.5, gt=0.0)
     """Bajo esta proporción, la persona se considera de pie."""
-    transition_window_s: float = Field(default=1.5, gt=0.0, le=10.0)
+    transition_window_s: float = Field(default=1.0, gt=0.0, le=10.0)
     """Si alguien estuvo de pie hasta este tiempo antes, hubo transición (posible caída)."""
-    confirm_after_transition_s: float = Field(default=0.3, ge=0.0, le=10.0)
-    confirm_without_transition_s: float = Field(default=1.5, ge=0.0, le=30.0)
+    confirm_after_transition_s: float = Field(default=0.2, ge=0.0, le=10.0)
+    confirm_without_transition_s: float = Field(default=2.0, ge=0.0, le=30.0)
     max_gap_s: float = Field(default=1.0, ge=0.0, le=5.0)
     """Cortes del detector más breves que esto no interrumpen un episodio horizontal."""
 

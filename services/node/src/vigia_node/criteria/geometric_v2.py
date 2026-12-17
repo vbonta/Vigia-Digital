@@ -29,6 +29,25 @@ _EPS = 1e-6
 """Tolerancia para comparar tiempos (0,4 - 0,1 no da exactamente 0,3 en coma flotante)."""
 
 
+@dataclass(frozen=True, slots=True)
+class EpisodeState:
+    """Lo que el criterio sabe de alguien horizontal ahora mismo.
+
+    Sirve para explicar decisiones (tools/evaluar.py) y, más adelante, para que el panel
+    muestre "persona en el suelo, confirmando" antes de que llegue la alerta.
+    """
+
+    started_at: float
+    last_horizontal_at: float
+    after_transition: bool
+    required_s: float
+    alerted: bool
+
+    @property
+    def horizontal_s(self) -> float:
+        return self.last_horizontal_at - self.started_at
+
+
 @dataclass(slots=True)
 class _Episode:
     started_at: float
@@ -73,12 +92,7 @@ class GeometricFallCriterionV2:
         episode.last_horizontal_at = now
         episode.scores.append(best.score)
 
-        required = (
-            cfg.confirm_after_transition_s
-            if episode.after_transition
-            else cfg.confirm_without_transition_s
-        )
-        confirmed = now - episode.started_at >= required - _EPS
+        confirmed = now - episode.started_at >= self._required(episode) - _EPS
         if episode.alerted or not confirmed or self._cooling_down(now):
             return []
 
@@ -92,6 +106,25 @@ class GeometricFallCriterionV2:
                 person=best,
             )
         ]
+
+    @property
+    def episode(self) -> EpisodeState | None:
+        """Episodio horizontal en curso, o None si no hay nadie horizontal."""
+        episode = self._episode
+        if episode is None:
+            return None
+        return EpisodeState(
+            started_at=episode.started_at,
+            last_horizontal_at=episode.last_horizontal_at,
+            after_transition=episode.after_transition,
+            required_s=self._required(episode),
+            alerted=episode.alerted,
+        )
+
+    def _required(self, episode: _Episode) -> float:
+        if episode.after_transition:
+            return self._config.confirm_after_transition_s
+        return self._config.confirm_without_transition_s
 
     def _cooling_down(self, now: float) -> bool:
         return (

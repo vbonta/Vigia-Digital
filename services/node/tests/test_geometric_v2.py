@@ -31,15 +31,38 @@ def test_factory_builds_v2(config):
     assert isinstance(build_criterion(config), GeometricFallCriterionV2)
 
 
-def test_clip_rgb_fall_02_as_seen_by_the_detector(config):
-    """Secuencia real medida con diagnostico_clip.py (umbral del detector 0,25)."""
-    standing = [[p(0.33)]] * 14
-    falling = [[p(r)] for r in (0.34, 0.35, 0.36, 0.37, 0.40, 0.42, 0.46, 0.52, 0.61, 0.69)]
-    lost = [[]] * 7
-    lying = [[p(3.04, 0.41, 6)], [p(3.05, 0.48, 6)], [p(3.04, 0.51, 6)], [p(3.04, 0.44, 6)]]
-    lying += [[p(3.07, 0.32, 6)], []]
+# Secuencia real de rgb-fall-02 medida con diagnostico_clip.py (modelo de pose, umbral 0,25):
+# de pie, inclinándose, perdida 0,7 s durante la caída y de nuevo visible en el suelo.
+RGB_FALL_02 = (
+    [[p(0.33)]] * 14
+    + [[p(r)] for r in (0.34, 0.35, 0.36, 0.37, 0.40, 0.42, 0.46, 0.52, 0.61, 0.69)]
+    + [[]] * 7
+    + [[p(3.04, 0.41, 6)], [p(3.05, 0.48, 6)], [p(3.04, 0.51, 6)], [p(3.04, 0.44, 6)]]
+    + [[p(3.07, 0.32, 6)], []]
+)
+
+
+def test_rgb_fall_02_with_wide_transition_window(config):
+    # Con una ventana amplia se reconoce la transición y alerta a los 0,3 s en el suelo.
     # El v1 no alertaba: solo 0,4 s visible en el suelo y con cortes.
-    assert run(GeometricFallCriterionV2(config), standing + falling + lost + lying) == [3.4]
+    cfg = config.model_copy(
+        update={
+            "upright_aspect_ratio": 0.6,
+            "transition_window_s": 1.5,
+            "confirm_after_transition_s": 0.3,
+        }
+    )
+    assert run(GeometricFallCriterionV2(cfg), RGB_FALL_02) == [3.4]
+
+
+def test_rgb_fall_02_with_defaults_waits_on_the_floor(config):
+    # Con los valores por defecto (de pie bajo 0,5, ventana de 1 s), la última vez que se
+    # la vio de pie fue 1,1 s antes de verla en el suelo: no cuenta como transición y se
+    # exigen 2 s. El clip termina antes, pero en una cámara real la persona sigue en el
+    # suelo y la alerta llega a los 2 s.
+    assert run(GeometricFallCriterionV2(config), RGB_FALL_02) == []
+    still_on_floor = [[p(3.05, 0.45, 6)]] * 20
+    assert run(GeometricFallCriterionV2(config), RGB_FALL_02 + still_on_floor) == [5.1]
 
 
 def test_short_detector_gap_does_not_reset_episode(config):
@@ -55,8 +78,8 @@ def test_long_gap_ends_episode(config):
 
 
 def test_lying_without_transition_needs_more_time(config):
-    # Alguien que ya estaba acostado al empezar (p. ej., en una cama): 1,5 s.
-    assert run(GeometricFallCriterionV2(config), [[p(2.5)]] * 20) == [1.5]
+    # Alguien que ya estaba acostado al empezar (p. ej., en una cama): 2 s.
+    assert run(GeometricFallCriterionV2(config), [[p(2.5)]] * 30) == [2.0]
 
 
 def test_brief_lying_without_transition_does_not_alert(config):
@@ -73,7 +96,7 @@ def test_slow_lying_down_through_sitting_is_not_a_transition(config):
 def test_standing_staff_does_not_cancel_episode(config):
     staff = p(0.3, track_id=9)
     frames = [[p(0.3)]] * 5 + [[p(2.5), staff]] * 5
-    assert run(GeometricFallCriterionV2(config), frames) == [0.8]
+    assert run(GeometricFallCriterionV2(config), frames) == [0.7]
 
 
 def test_one_alert_per_episode(config):
@@ -90,3 +113,16 @@ def test_min_score_filters_weak_detections(config):
 def test_rejects_upright_above_horizontal_threshold():
     with pytest.raises(ValueError):
         CriterionConfig(name="geometric-v2", upright_aspect_ratio=1.2)
+
+
+def test_episode_state_is_visible_while_confirming(config):
+    criterion = GeometricFallCriterionV2(config)
+    assert criterion.episode is None
+    for i, persons in enumerate([[p(0.3)]] * 5 + [[p(2.5)]]):
+        criterion.update(persons, i / 10)
+    state = criterion.episode
+    assert state is not None
+    assert state.after_transition and not state.alerted
+    assert state.required_s == pytest.approx(0.2)
+    criterion.update([], 2.0)  # más de max_gap_s sin nadie horizontal
+    assert criterion.episode is None

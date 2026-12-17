@@ -24,12 +24,14 @@ from pydantic import ValidationError
 
 from vigia_node.config import CriterionConfig, DetectorConfig
 from vigia_node.evaluation import (
+    MISSED_CAUSES,
     THESIS_BASELINE,
     ClipResult,
     Summary,
     alert_times,
     cache_dir_for,
     detect_clip,
+    explain_v2,
     label_from_name,
     load_frames,
     save_frames,
@@ -88,6 +90,20 @@ def row(label: str, s: Summary) -> str:
         f"{label:<16}{s.falls_detected:>3}/{s.falls_total:<6}{s.false_alarms:>5}/{s.adl_total:<11}"
         f"{s.sensitivity:>8.2f}{s.precision:>11.2f}{s.f1:>8.2f}"
     )
+
+
+def print_explained(
+    title: str, names: list[str], frames_by_name: dict[str, list], config: CriterionConfig
+) -> None:
+    print(f"  {title} ({len(names)}){':' if names else ': ninguna'}")
+    causes: dict[str, int] = {}
+    for clip in names:
+        explanation = explain_v2(frames_by_name[clip], config)
+        causes[explanation.cause] = causes.get(explanation.cause, 0) + 1
+        print(f"    {clip:<18} {explanation.text}")
+    for cause, count in causes.items():
+        if cause in MISSED_CAUSES:
+            print(f"    → {count} porque {MISSED_CAUSES[cause]}")
 
 
 def main() -> int:
@@ -164,12 +180,17 @@ def main() -> int:
         print(row(name, summarize(clip_results)))
 
     if args.detalle:
+        frames_by_name = {clip.stem: frames for clip, frames in detected.items()}
         for name, clip_results in results.items():
             missed = [r.name for r in clip_results if r.is_fall and not r.alerted]
             false = [r.name for r in clip_results if not r.is_fall and r.alerted]
             print(f"\n{name}")
-            print(f"  Caídas no detectadas ({len(missed)}): {', '.join(missed) or 'ninguna'}")
-            print(f"  Falsas alarmas ({len(false)}): {', '.join(false) or 'ninguna'}")
+            if name != "geometric-v2":
+                print(f"  Caídas no detectadas ({len(missed)}): {', '.join(missed) or 'ninguna'}")
+                print(f"  Falsas alarmas ({len(false)}): {', '.join(false) or 'ninguna'}")
+                continue
+            print_explained("Caídas no detectadas", missed, frames_by_name, configs[name])
+            print_explained("Falsas alarmas", false, frames_by_name, configs[name])
 
     if args.csv:
         out = Path(args.csv)

@@ -26,10 +26,11 @@ criterion:
   min_duration_s: 0.5         # (v1) tiempo horizontal sostenido antes de alertar
   cooldown_s: 30              # sin alertas repetidas en la misma cámara durante este tiempo
   # Solo geometric-v2:
-  # upright_aspect_ratio: 0.6         # bajo esto, la persona está de pie
-  # transition_window_s: 1.5          # de pie hasta este tiempo antes = posible caída
-  # confirm_after_transition_s: 0.3   # confirmación tras una transición
-  # confirm_without_transition_s: 1.5 # confirmación sin transición (p. ej., ya acostado)
+  # Valores por defecto elegidos con tools/barrido.py; cámbialos solo tras medir.
+  # upright_aspect_ratio: 0.5         # bajo esto, la persona está de pie
+  # transition_window_s: 1.0          # de pie hasta este tiempo antes = posible caída
+  # confirm_after_transition_s: 0.2   # confirmación tras una transición
+  # confirm_without_transition_s: 2.0 # confirmación sin transición (p. ej., ya acostado)
   # max_gap_s: 1.0                    # cortes del detector que no interrumpen el episodio
 
 processing:

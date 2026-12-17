@@ -129,10 +129,21 @@ def main() -> int:
     print("\nValidación cruzada (se eligen parámetros con una mitad y se miden en la otra):")
     print(f"  Elegidos con la mitad A: F1 {best_a[1].f1:.2f} en A  →  F1 {best_a[2].f1:.2f} "
           f"en B (no vista)")
+    print(f"      {describe(best_a[0])}")
     print(f"  Elegidos con la mitad B: F1 {best_b[2].f1:.2f} en B  →  F1 {best_b[1].f1:.2f} "
           f"en A (no vista)")
+    print(f"      {describe(best_b[0])}")
     print("  Si el F1 en la mitad no vista cae mucho, los mejores parámetros están sobreajustados:")
     print("  conviene elegir una combinación del top que use valores intermedios.")
+    defaults = CriterionConfig(name="geometric-v2").model_dump()
+    current = next((r for r in results if r[0].model_dump() == defaults), None)
+    if current is not None:
+        total = current[3]
+        position = ranked.index(current) + 1
+        print(f"\nValores por defecto actuales: F1 {total.f1:.2f} "
+              f"({total.falls_detected}/{total.falls_total} caídas, "
+              f"{total.false_alarms}/{total.adl_total} falsas alarmas), puesto {position} "
+              f"de {len(ranked)}")
     return 0
 
 
