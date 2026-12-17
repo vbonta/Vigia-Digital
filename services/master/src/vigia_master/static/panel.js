@@ -17,6 +17,7 @@ import {
   isOverdue,
   pushDigit,
   reconnectDelay,
+  repeatsText,
 } from "./logic.js";
 import { AlarmSound } from "./sound.js";
 
@@ -195,7 +196,7 @@ function renderAlerts(state, t) {
 
 function alertCard(alert, state, t) {
   const overdue = isOverdue(alert, t, state.settings.escalate_sound_after_s);
-  const repeats = alert.event_count > 1 ? ` · se repitió ${alert.event_count - 1} vez(es)` : "";
+  const repeats = alert.event_count > 1 ? ` · ${repeatsText(alert.event_count)}` : "";
   let meta;
   let actions;
   if (alert.status === "abierta") {
@@ -226,9 +227,18 @@ function renderRooms(state) {
   const tiles = state.rooms.map((room) => {
     const cameras = room.cameras.length;
     const detail = cameras > 1 ? `${room.state_label} · ${cameras} cámaras` : room.state_label;
-    return h("div", { class: `room ${room.state}${room.has_alert ? " with-alert" : ""}` },
+    let badge = null;
+    let extra = "";
+    if (room.alert_status === "abierta") {
+      badge = h("span", { class: "room-alert" }, "Alerta activa");
+      extra = " with-alert";
+    } else if (room.alert_status === "tomada") {
+      badge = h("span", { class: "room-attention" }, `En atención · ${room.attended_by}`);
+      extra = " with-attention";
+    }
+    return h("div", { class: `room ${room.state}${extra}` },
       h("span", { class: "room-name" }, room.name),
-      room.has_alert ? h("span", { class: "room-alert" }, "Alerta activa") : null,
+      badge,
       h("span", { class: "room-state" }, detail));
   });
   $("rooms").replaceChildren(...tiles);

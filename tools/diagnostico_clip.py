@@ -30,7 +30,7 @@ from vigia_node.config import (
 from vigia_node.criteria import build_criterion
 from vigia_node.criteria.geometric_v2 import GeometricFallCriterionV2
 from vigia_node.detection import UltralyticsPoseTracker
-from vigia_node.video import FrameSampler
+from vigia_node.video import FrameSampler, open_capture, rotate
 from vigia_node.zones import BedZones
 
 GREEN, RED, GRAY, BLUE, WHITE = (0, 200, 0), (0, 0, 255), (150, 150, 150), (255, 140, 0), (255,) * 3
@@ -53,7 +53,9 @@ def build(args: argparse.Namespace) -> tuple[CameraConfig, DetectorConfig, Crite
         detector, criterion = DetectorConfig(), CriterionConfig()
     if args.fuente:
         camera = camera.model_copy(update={"source": expand_env(args.fuente)})
-        camera = CameraConfig.model_validate(camera.model_dump())
+    if args.rotar is not None:
+        camera = camera.model_copy(update={"rotate": args.rotar})
+    camera = CameraConfig.model_validate(camera.model_dump())
 
     detector_overrides = {
         "model": args.modelo,
@@ -94,6 +96,8 @@ def main() -> int:
         action="store_true",
         help="Usa seguimiento ByteTrack (por defecto se detecta cuadro a cuadro)",
     )
+    parser.add_argument("--rotar", type=int, choices=[0, 90, 180, 270],
+                        help="Grados en sentido horario (por defecto, los de config.yaml)")
     parser.add_argument("--ver", action="store_true", help="Muestra el video con los recuadros")
     args = parser.parse_args()
 
@@ -104,7 +108,7 @@ def main() -> int:
         camera.bed_zones, criterion_config.min_aspect_ratio, criterion_config.bed_overlap
     )
 
-    capture = cv2.VideoCapture(camera.capture_target)
+    capture = open_capture(camera.capture_target)
     if not capture.isOpened():
         print(f"No se pudo abrir {camera.safe_source}")
         return 1
@@ -128,6 +132,8 @@ def main() -> int:
     try:
         while True:
             ok, frame = capture.read()
+            if ok:
+                frame = rotate(frame, camera.rotate)
             if not ok:
                 if live:
                     print("Se perdió la señal de la cámara")

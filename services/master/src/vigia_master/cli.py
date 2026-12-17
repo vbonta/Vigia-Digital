@@ -12,9 +12,11 @@ import asyncio
 import getpass
 import logging
 import os
+import re
 import sys
 import time
 from collections.abc import Callable, Sequence
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -223,12 +225,51 @@ def cmd_audit_verify(ctx: Context, args: argparse.Namespace) -> int:
     return 0
 
 
+_UUID = re.compile(r"\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
+
+
+def short_ids(text: str) -> str:
+    """Acorta los identificadores a sus primeros 8 caracteres, como en los listados."""
+    return _UUID.sub(r"\1", text)
+
+
+def local_time(iso: str) -> str:
+    """Hora de la base (UTC) en la hora local de este equipo."""
+    return datetime.fromisoformat(iso).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+
+
 def cmd_audit_show(ctx: Context, args: argparse.Namespace) -> int:
+    print(f"{'N°':>6}  {'HORA LOCAL':<19}  {'QUIÉN':<20} {'ACCIÓN':<22} {'SOBRE':<9} DETALLE")
     for entry in reversed(ctx.audit.recent(args.n)):
-        detail = ", ".join(f"{k}={v}" for k, v in entry.detail.items())
-        target = (entry.target or "")[:8]
-        print(f"{entry.seq:>6}  {entry.at[:19]}  {entry.actor:<24} {entry.action:<22} "
-              f"{target:<9} {detail}")
+        detail = short_ids(", ".join(f"{k}={v}" for k, v in entry.detail.items()))
+        print(f"{entry.seq:>6}  {local_time(entry.at)}  {short_ids(entry.actor):<20} "
+              f"{entry.action:<22} {(entry.target or '')[:8]:<9} {detail}")
+    return 0
+
+
+def cmd_node_list(ctx: Context, args: argparse.Namespace) -> int:
+    coverage = CoverageTracker(ctx.conn, ctx.config.rooms).snapshot()
+    if not coverage.nodes:
+        print("Ningún nodo ha informado todavía.")
+        return 0
+    cameras: dict[str, list[str]] = {}
+    for room in coverage.rooms:
+        for camera in room.cameras:
+            cameras.setdefault(camera.node_id, []).append(f"{camera.id} ({room.id})")
+    print(f"{'NODO':<16}{'ESTADO':<12}{'ÚLTIMO LATIDO':<22}{'VERSIÓN':<12}CÁMARAS")
+    for node in coverage.nodes:
+        state = "en línea" if node.alive else "no responde"
+        seen = local_time(node.last_heartbeat_at.isoformat())
+        listed = ", ".join(cameras.get(node.id, [])) or "—"
+        print(f"{node.id:<16}{state:<12}{seen:<22}{node.software_version:<12}{listed}")
+    return 0
+
+
+def cmd_node_forget(ctx: Context, args: argparse.Namespace) -> int:
+    if not CoverageTracker(ctx.conn, ctx.config.rooms).forget_node(args.id):
+        raise CliError(f"No hay un nodo {args.id}")
+    ctx.audit.append(actor(), "nodo.retiro", args.id)
+    print(f"Nodo {args.id} y sus cámaras olvidados. Si vuelve a latir, reaparece solo.")
     return 0
 
 
@@ -299,6 +340,14 @@ def build_parser() -> argparse.ArgumentParser:
     show = audit_sub.add_parser("ver", help="Muestra las últimas entradas")
     show.add_argument("-n", type=int, default=30)
     show.set_defaults(run=cmd_audit_show)
+
+    node = sub.add_parser("nodo", help="Nodos de detección que informan al maestro")
+    node_sub = node.add_subparsers(dest="action", required=True, metavar="acción")
+    node_sub.add_parser("listar", help="Lista los nodos y sus cámaras").set_defaults(
+        run=cmd_node_list)
+    forget_node = node_sub.add_parser("olvidar", help="Quita un nodo retirado y sus cámaras")
+    forget_node.add_argument("id", help="Identificador del nodo (p. ej., nodo-sim)")
+    forget_node.set_defaults(run=cmd_node_forget)
 
     camera = sub.add_parser("camara", help="Cámaras informadas por los nodos")
     camera_sub = camera.add_subparsers(dest="action", required=True, metavar="acción")

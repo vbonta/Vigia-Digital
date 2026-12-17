@@ -3,6 +3,7 @@
 Uso:
     python tools/zonas.py webcam:0
     python tools/zonas.py ruta/al/video.mp4 --segundo 3
+    python tools/zonas.py http://192.168.1.104:8080/video --rotar 90
     python tools/zonas.py "rtsp://usuario:${CLAVE}@192.168.1.20:554/Streaming/Channels/102"
 
 En la ventana:
@@ -23,6 +24,7 @@ import cv2
 import numpy as np
 
 from vigia_node.config import CameraConfig, expand_env
+from vigia_node.video import open_capture, rotate
 from vigia_node.zones import zones_yaml
 
 WINDOW = "Zonas de cama (q para terminar)"
@@ -31,7 +33,7 @@ HELP = "clic: vertice | clic der.: borrar | Enter: cerrar zona | r: nueva imagen
 
 
 def grab_frame(camera: CameraConfig, second: float) -> np.ndarray | None:
-    capture = cv2.VideoCapture(camera.capture_target)
+    capture = open_capture(camera.capture_target)
     try:
         if not capture.isOpened():
             return None
@@ -42,7 +44,7 @@ def grab_frame(camera: CameraConfig, second: float) -> np.ndarray | None:
         elif second > 0:
             capture.set(cv2.CAP_PROP_POS_MSEC, second * 1000)
         ok, frame = capture.read()
-        return frame if ok else None
+        return rotate(frame, camera.rotate) if ok else None
     finally:
         capture.release()
 
@@ -71,10 +73,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Dibuja las zonas de cama de una cámara")
     parser.add_argument("fuente", help="webcam:0, ruta a un video o URL RTSP (admite ${VARIABLE})")
     parser.add_argument("--segundo", type=float, default=0.0, help="En un video: qué segundo usar")
+    parser.add_argument("--rotar", type=int, choices=[0, 90, 180, 270], default=0,
+                        help="Grados en sentido horario (el mismo rotate de config.yaml)")
     args = parser.parse_args()
 
     try:
-        camera = CameraConfig(id="zonas", room_id="zonas", source=expand_env(args.fuente))
+        camera = CameraConfig(id="zonas", room_id="zonas", source=expand_env(args.fuente),
+                              rotate=args.rotar)
     except ValueError as exc:
         print(f"Fuente inválida: {exc}")
         return 2

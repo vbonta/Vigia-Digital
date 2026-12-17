@@ -148,6 +148,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .room.with-alert { background: var(--danger-strong); border-color: #ff8a8f; }
 .room-alert { font-weight: 800; font-size: 0.9rem; letter-spacing: 0.04em; }
 .room-alert::before { content: "▲ "; }
+.room.with-attention { border-color: var(--info); background: color-mix(in srgb, var(--info) 22%, var(--surface)); }
+.room-attention { font-weight: 700; font-size: 0.9rem; }
+.room-attention::before { content: "● "; color: var(--info); }
 .room.with-alert .room-state { color: var(--text); }
 .room.unknown { opacity: 0.6; }
 

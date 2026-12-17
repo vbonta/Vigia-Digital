@@ -8,6 +8,7 @@
 """
 
 import logging
+import sys
 import threading
 import time
 from collections import deque
@@ -24,6 +25,29 @@ log = logging.getLogger(__name__)
 
 Frame = tuple[float, np.ndarray]
 """(instante en segundos, cuadro BGR)."""
+
+_ROTATIONS = {
+    90: cv2.ROTATE_90_CLOCKWISE,
+    180: cv2.ROTATE_180,
+    270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+}
+
+
+def open_capture(target: str | int) -> cv2.VideoCapture:
+    """Abre una fuente de video.
+
+    En Windows, las cámaras USB se abren con DirectShow: abre más rápido, ve las cámaras
+    virtuales (DroidCam, OBS) y evita que OpenCV pruebe otros controladores, que llenan la
+    consola de errores «obsensor» cuando la cámara no existe.
+    """
+    if isinstance(target, int) and sys.platform == "win32":
+        return cv2.VideoCapture(target, cv2.CAP_DSHOW)
+    return cv2.VideoCapture(target)
+
+
+def rotate(frame: np.ndarray, degrees: int) -> np.ndarray:
+    """Gira un cuadro en sentido horario (0, 90, 180 o 270 grados)."""
+    return frame if degrees == 0 else cv2.rotate(frame, _ROTATIONS[degrees])
 
 
 class FrameSampler:
@@ -66,7 +90,7 @@ class VideoSource:
         self,
         camera: CameraConfig,
         target_fps: float,
-        open_capture: Callable[[str | int], cv2.VideoCapture] = cv2.VideoCapture,
+        open_capture: Callable[[str | int], cv2.VideoCapture] = open_capture,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
@@ -79,10 +103,13 @@ class VideoSource:
         self.last_frame_at: datetime | None = None
 
     def frames(self, stop: threading.Event) -> Iterator[Frame]:
-        if self._camera.is_stream:
-            yield from self._stream_frames(stop)
-        else:
-            yield from self._file_frames(stop)
+        source = self._stream_frames(stop) if self._camera.is_stream else self._file_frames(stop)
+        degrees = self._camera.rotate
+        try:
+            for t, frame in source:
+                yield t, rotate(frame, degrees)
+        finally:
+            source.close()  # detiene el hilo lector de la cámara
 
     # --- Archivos -----------------------------------------------------------------
 

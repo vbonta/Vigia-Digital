@@ -47,6 +47,8 @@ Sirve una webcam USB o la del notebook, puesta **en alto y lejos (2 a 3 m)**, de
    `python tools/diagnostico_clip.py --config services/node/config.yaml --camara webcam --ver`
 4. Ejecuta el nodo de verdad: `vigia-node --config services/node/config.yaml --console`
 
+Sirve también un celular como cámara IP (por ejemplo, con la aplicación IP Webcam): `source: http://IP-DEL-CELULAR:8080/video`. Si la imagen llega de lado, agrega `rotate: 90` (o 180, 270) a esa cámara, y usa el mismo valor con `--rotar` en `tools/zonas.py`. Si el router aísla los equipos conectados por Wi-Fi, conecta el celular por USB y activa «Compartir internet vía USB»: su IP es la puerta de enlace del adaptador nuevo que muestra `ipconfig`.
+
 Acostado en la cama no debe alertar. Acostado en el suelo, fuera de la zona, alerta a los 0,2 s si antes se te vio de pie (transición) o a los 2 s si no. Para probarlo, **acuéstate en el suelo con cuidado: no te tires.**
 
 ## Con MQTT

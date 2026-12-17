@@ -53,6 +53,12 @@ cameras:
     bed_zones:
       - [[0.550, 0.420], [0.930, 0.400], [0.960, 0.780], [0.570, 0.800]]
 
+  # Un celular con IP Webcam, sostenido en vertical (la imagen llega de lado):
+  # - id: celular
+  #   room_id: sala-1
+  #   source: http://192.168.1.104:8080/video
+  #   rotate: 90                     # grados en sentido horario para enderezarla
+
   # Cámara USB o del notebook (0 es la primera):
   # - id: webcam
   #   room_id: mi-pieza

@@ -137,6 +137,12 @@ class CoverageTracker:
                 (now, beat.node_id, *reported),
             )
 
+    def forget_node(self, node_id: str) -> bool:
+        """Quita un nodo retirado y sus cámaras. Si vuelve a latir, reaparece solo."""
+        with transaction(self._conn):
+            self._conn.execute("DELETE FROM cameras WHERE node_id = ?", (node_id,))
+            return self._conn.execute("DELETE FROM nodes WHERE id = ?", (node_id,)).rowcount > 0
+
     def forget_camera(self, camera_id: str) -> bool:
         """Quita una cámara retirada para que su sala deje de contarla."""
         with transaction(self._conn):

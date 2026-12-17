@@ -2,7 +2,10 @@ import pytest
 import yaml
 from master_support import GOOD_PIN
 
-from vigia_master.cli import main
+from vigia_common import CameraState, CameraStatus, Heartbeat
+from vigia_master.cli import main, short_ids
+from vigia_master.coverage import CoverageTracker
+from vigia_master.db import connect
 
 
 @pytest.fixture
@@ -75,3 +78,36 @@ def test_config_errors_are_readable(tmp_path, capsys):
     assert main(["--config", str(bad), "personal", "listar"]) == 2
     err = capsys.readouterr().err
     assert "No existe" in err and "rooms" in err
+
+
+def test_audit_view_uses_short_ids(config_file, config, capsys):
+    run(config_file, "personal", "agregar", "--nombre", "Ana Pérez", pin=GOOD_PIN)
+    run(config_file, "estacion", "registrar", "--nombre", "Estación")
+    capsys.readouterr()
+    assert run(config_file, "auditoria", "ver") == 0
+    out = capsys.readouterr().out
+    assert "HORA LOCAL" in out
+    assert not any(len(word) == 36 and word.count("-") == 4 for word in out.split())
+
+
+def test_short_ids():
+    text = ("estacion:96303318-54d4-4e58-8722-5b6c0ff0f84d, "
+            "evento=143ecf61-ba37-4f59-839f-577b8ee1199f")
+    assert short_ids(text) == "estacion:96303318, evento=143ecf61"
+
+
+def test_list_and_forget_nodes(config_file, config, capsys):
+    conn = connect(config.database)
+    CoverageTracker(conn, config.rooms).record_heartbeat(Heartbeat(
+        hospital_id="hospital-demo", unit_id="salud-mental", node_id="nodo-sim",
+        sent_at="2026-12-17T04:00:00Z", interval_s=5, software_version="simulador", uptime_s=1,
+        cameras=(CameraStatus(camera_id="cam-sim-sala-1", room_id="sala-1",
+                              state=CameraState.ONLINE, fps=10),),
+    ))
+    conn.close()
+    assert run(config_file, "nodo", "listar") == 0
+    assert "nodo-sim" in capsys.readouterr().out
+    assert run(config_file, "nodo", "olvidar", "nodo-sim") == 0
+    assert run(config_file, "nodo", "listar") == 0
+    assert "Ningún nodo" in capsys.readouterr().out
+    assert run(config_file, "nodo", "olvidar", "nodo-sim") == 1

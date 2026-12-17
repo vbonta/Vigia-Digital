@@ -12,6 +12,7 @@ import {
   isOverdue,
   pushDigit,
   reconnectDelay,
+  repeatsText,
 } from "../../src/vigia_master/static/logic.js";
 
 const T0 = Date.parse("2026-12-17T04:00:00.000+00:00");
@@ -86,4 +87,10 @@ test("el PIN acepta solo 6 dígitos", () => {
 test("la hora se muestra en formato de 24 horas", () => {
   assert.equal(formatClock("2026-12-17T16:05:00Z", "UTC"), "16:05");
   assert.equal(formatClock("2026-12-17T04:05:00Z", "UTC"), "04:05");
+});
+
+test("el texto de repeticiones respeta singular y plural", () => {
+  assert.equal(repeatsText(1), "");
+  assert.equal(repeatsText(2), "se repitió 1 vez");
+  assert.equal(repeatsText(6), "se repitió 5 veces");
 });

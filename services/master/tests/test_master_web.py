@@ -161,6 +161,7 @@ def test_fall_reaches_station_and_is_taken_and_closed(client, master, clock):
         assert (alert["type_label"], alert["room_name"], alert["bed_name"]) == (
             "Caída", "Sala 1", "Cama 1")
         assert state["rooms"][0]["has_alert"] is True
+        assert state["rooms"][0]["alert_status"] == "abierta"
         assert master.beacon.status().on is True
 
         taken = client.post(f"/api/alertas/{alert['id']}/tomar", headers=ORIGIN,
@@ -169,6 +170,8 @@ def test_fall_reaches_station_and_is_taken_and_closed(client, master, clock):
         state = next(m for m in iter(ws.receive_json, None)
                      if m["alerts"] and m["alerts"][0]["status"] == "tomada")
         assert state["alerts"][0]["taken_by_name"] == "Ana Pérez"
+        room = state["rooms"][0]
+        assert (room["alert_status"], room["attended_by"]) == ("tomada", "Ana Pérez")
         assert master.beacon.status().on is False
 
         closed = client.post(f"/api/alertas/{alert['id']}/cerrar", headers=ORIGIN,

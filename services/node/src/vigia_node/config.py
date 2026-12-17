@@ -116,6 +116,9 @@ class CameraConfig(_Section):
     """URL RTSP o HTTP, ruta a un archivo de video, o `webcam:0` para una cámara USB."""
     realtime: bool = True
     loop: bool = False
+    rotate: Literal[0, 90, 180, 270] = 0
+    """Grados, en sentido horario, para enderezar una cámara montada de lado o un celular
+    vertical. Las zonas de cama se dibujan sobre la imagen ya enderezada."""
     bed_zones: list[Zone] = Field(default_factory=list, max_length=8)
     """Colchones visibles en esta cámara. Dibújalos con tools/zonas.py."""
 

@@ -95,7 +95,7 @@ python tools/simular_evento.py caida --sala sala-2 --cama cama-3
 
 La estación suena, se enciende el marco rojo y la alerta aparece a pantalla completa. Presiona «Voy», elige tu nombre y escribe tu PIN: el sonido se apaga. Después, «Cerrar con resultado».
 
-Si detienes los latidos con Ctrl+C, en unos 15 segundos el panel marca esas salas sin cobertura.
+Si detienes los latidos con Ctrl+C, en unos 15 segundos el panel marca esas salas sin cobertura. Cuando termines de usar el simulador, `vigia-master nodo olvidar nodo-sim` quita su aviso y sus cámaras.
 
 ## Probar con el nodo real
 
@@ -137,6 +137,8 @@ Si la estación pierde la conexión con el maestro, la pantalla completa lo dice
 | `vigia-master baliza probar [--segundos 5]` | Enciende la baliza unos segundos |
 | `vigia-master auditoria verificar` | Comprueba que nadie alteró el registro |
 | `vigia-master auditoria ver [-n 30]` | Muestra las últimas entradas |
+| `vigia-master nodo listar` | Lista los nodos, si responden y sus cámaras |
+| `vigia-master nodo olvidar <id>` | Quita un nodo retirado y sus cámaras (si vuelve a latir, reaparece) |
 | `vigia-master camara olvidar <id>` | Quita una cámara retirada |
 
 En los `<id>` bastan los primeros caracteres que muestran los listados.

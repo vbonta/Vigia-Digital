@@ -148,7 +148,14 @@ class Master:
         coverage = self.coverage.snapshot()
         active = self.alerts.active()
         closed = self.alerts.closed_since(now - timedelta(hours=config.alerts.show_closed_hours))
-        alert_rooms = {alert.room_id for alert in active}
+        # Por sala: si hay una alerta sin tomar manda el rojo; si todas están tomadas, la sala
+        # queda «en atención» con el nombre de quien va, para que nadie más corra.
+        room_alerts: dict[str, dict[str, str | None]] = {}
+        for alert in active:
+            current = room_alerts.get(alert.room_id)
+            if current is None or alert.status is AlertStatus.OPEN:
+                room_alerts[alert.room_id] = {"status": alert.status.value,
+                                              "attended_by": alert.taken_by_name}
         mqtt = self.mqtt_connected()
         beacon = self.beacon.status()
 
@@ -181,7 +188,9 @@ class Master:
                     "name": room.name,
                     "state": room.state.value,
                     "state_label": ROOM_LABELS[room.state],
-                    "has_alert": room.id in alert_rooms,
+                    "has_alert": room.id in room_alerts,
+                    "alert_status": room_alerts.get(room.id, {}).get("status"),
+                    "attended_by": room_alerts.get(room.id, {}).get("attended_by"),
                     "cameras": [
                         {"id": c.id, "state": c.state.value, "fps": round(c.fps, 1),
                          "error": c.error}

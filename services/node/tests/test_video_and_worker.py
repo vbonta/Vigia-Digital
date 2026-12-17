@@ -4,8 +4,10 @@ import cv2
 import numpy as np
 import pytest
 from node_support import LYING, STANDING, person
+from pydantic import ValidationError
 
 from vigia_common import CameraState, DetectionEvent
+from vigia_node import video as video_module
 from vigia_node.config import CameraConfig
 from vigia_node.criteria import GeometricFallCriterion
 from vigia_node.publisher import EventPublisher, Spool
@@ -119,3 +121,29 @@ def test_worker_ignores_person_lying_in_a_bed_zone(tmp_path, node_config, criter
     bed = [(0.05, 0.05), (0.7, 0.05), (0.7, 0.3), (0.05, 0.3)]
     worker, _ = run_worker(tmp_path, node_config, criterion_config, bed_zones=[bed])
     assert worker.events_published == 0
+
+
+def test_rotation_straightens_frames(tmp_path):
+    path = tmp_path / "video.avi"
+    write_video(path, frames=5, fps=10)  # 64 de ancho × 48 de alto
+    camera = CameraConfig(id="cam", room_id="sala", source=str(path), realtime=False, rotate=90)
+    stop = threading.Event()
+    frames = VideoSource(camera, target_fps=10).frames(stop)
+    _, frame = next(frames)
+    frames.close()
+    assert frame.shape[:2] == (64, 48)  # ahora más alto que ancho
+
+
+@pytest.mark.parametrize("degrees", [45, -90, 360])
+def test_rotation_only_in_right_angles(degrees):
+    with pytest.raises(ValidationError):
+        CameraConfig(id="cam", room_id="sala", source="clip.mp4", rotate=degrees)
+
+
+def test_webcams_open_with_directshow_on_windows(monkeypatch):
+    calls = []
+    monkeypatch.setattr(video_module.cv2, "VideoCapture", lambda *args: calls.append(args))
+    monkeypatch.setattr(video_module.sys, "platform", "win32")
+    video_module.open_capture(0)
+    video_module.open_capture("rtsp://camara")
+    assert calls == [(0, video_module.cv2.CAP_DSHOW), ("rtsp://camara",)]

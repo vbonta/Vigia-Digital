@@ -73,6 +73,13 @@ export function reconnectDelay(attempt) {
   return Math.min(10_000, 1000 * 2 ** Math.max(0, attempt));
 }
 
+/** "se repitió 1 vez" / "se repitió 4 veces"; vacío si llegó un solo evento. */
+export function repeatsText(eventCount) {
+  const repeats = eventCount - 1;
+  if (repeats < 1) return "";
+  return `se repitió ${repeats} ${repeats === 1 ? "vez" : "veces"}`;
+}
+
 /** Agrega un dígito al PIN en curso (máximo 6). */
 export function pushDigit(pin, digit) {
   if (!/^\d$/.test(digit) || pin.length >= 6) return pin;
