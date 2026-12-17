@@ -1,47 +1,57 @@
-# Entorno de desarrollo. NO usar en producción: sin TLS y con credenciales locales.
+# Entorno de desarrollo. NO usar en producción: sin TLS y con la consola de Keycloak abierta
+# en la máquina local.
 # Uso: docker compose -f infra/dev/docker-compose.yml --env-file infra/dev/.env up -d
+# (levanta PostgreSQL y Keycloak; el broker MQTT es opcional: agrega «mosquitto» al final)
 
 name: vigia-dev
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:17
     environment:
-      POSTGRES_USER: vigia
+      POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en infra/dev/.env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?Define KEYCLOAK_DB_PASSWORD en infra/dev/.env}
+      CENTRAL_DB_PASSWORD: ${CENTRAL_DB_PASSWORD:?Define CENTRAL_DB_PASSWORD en infra/dev/.env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U vigia"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
-      retries: 10
-
-  mosquitto:
-    image: eclipse-mosquitto:2
-    ports:
-      - "127.0.0.1:1883:1883"
-    volumes:
-      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
-      - mqttdata:/mosquitto/data
+      retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.0
-    command: start-dev
+    image: quay.io/keycloak/keycloak:26.8
+    # --import-realm crea el reino «vigia» la primera vez; si ya existe, no lo toca.
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Define KEYCLOAK_ADMIN_PASSWORD en infra/dev/.env}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
-      KC_DB_USERNAME: vigia
-      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - ./keycloak/realm-vigia.json:/opt/keycloak/data/import/realm-vigia.json:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Opcional: en Windows ya puede haber un Mosquitto instalado como servicio en el 1883.
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles: ["mqtt"]
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mqttdata:/mosquitto/data
 
 volumes:
   pgdata:

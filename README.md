@@ -18,7 +18,7 @@ vigia-digital/
 │   ├── panel/               Panel de jefatura y administración en React (etapa 2)
 │   └── android/             App Android en Kotlin (etapa 3)
 ├── infra/
-│   ├── dev/                 Entorno de desarrollo con Docker Compose
+│   ├── dev/                 PostgreSQL y Keycloak de desarrollo (Docker Compose)
 │   └── lab/                 Broker MQTT del laboratorio, con usuarios y permisos
 ├── tools/                   Evaluación del detector, zonas de cama y simulador de nodo
 └── .github/workflows/       Integración continua
@@ -27,7 +27,7 @@ vigia-digital/
 ## Requisitos
 
 - Python 3.12 o superior
-- Docker Desktop (para Postgres, Mosquitto y Keycloak en desarrollo)
+- Docker Desktop (para PostgreSQL y Keycloak en desarrollo)
 - Una cámara IP con RTSP, una webcam o un archivo de video (ver "Probar en vivo con una webcam" en `services/node/README.md`)
 
 ## Puesta en marcha (Windows, PowerShell)
@@ -43,8 +43,7 @@ pip install -e "services/node[detector,mqtt,dev]"
 pip install -e "services/master[dev]"
 
 # 3. Servicios de desarrollo (Postgres, Mosquitto, Keycloak)
-copy infra\dev\.env.example infra\dev\.env
-# Edita infra\dev\.env y cambia las claves
+# Claves aleatorias en infra\dev\.env y arranque: ver infra/dev/README.md
 docker compose -f infra/dev/docker-compose.yml --env-file infra/dev/.env up -d
 
 # 4. Configurar el nodo

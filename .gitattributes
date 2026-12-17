@@ -1,0 +1,10 @@
+# Fin de línea Unix en el repositorio y en las copias: los scripts que corren dentro de los
+# contenedores fallan con CRLF, y así Git deja de avisar «LF will be replaced by CRLF».
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.pt binary
+*.onnx binary
