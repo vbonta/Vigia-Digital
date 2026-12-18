@@ -105,6 +105,25 @@ class SecurityConfig(_Section):
     enrollment_ttl_s: int = Field(default=900, ge=60, le=86400)
 
 
+class CentralLinkConfig(_Section):
+    """Enlace con el servidor central del hospital: el maestro le envía sus alertas y recibe
+    las acciones hechas desde la app. Sin esta sección, el maestro trabaja solo."""
+
+    url: str
+    """Dirección del servidor central, p. ej. http://localhost:8100."""
+    token: str = Field(min_length=20, repr=False)
+    """Lo entrega `vigia-central maestro enlazar`. Escribe ${VARIABLE}: nunca en el archivo."""
+    timeout_s: float = Field(default=10.0, gt=0.0, le=60.0)
+    wait_s: int = Field(default=25, ge=5, le=55)
+    """Cuánto espera cada consulta de órdenes nuevas (espera larga)."""
+
+    @model_validator(mode="after")
+    def _url(self) -> "CentralLinkConfig":
+        if not self.url.startswith(("https://", "http://localhost", "http://127.0.0.1")):
+            raise ValueError("El servidor central debe usar HTTPS (http solo para localhost)")
+        return self
+
+
 class MasterConfig(_Section):
     hospital_id: Slug
     unit_id: Slug
@@ -115,6 +134,7 @@ class MasterConfig(_Section):
     beacon: BeaconConfig = BeaconConfig()
     alerts: AlertsConfig = AlertsConfig()
     security: SecurityConfig = SecurityConfig()
+    central: CentralLinkConfig | None = None
     rooms: list[RoomConfig] = Field(min_length=1, max_length=200)
 
     @model_validator(mode="after")
@@ -148,7 +168,8 @@ def load_config(path: str | Path, environ: dict[str, str] | None = None) -> Mast
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8-sig"))
     if not isinstance(raw, dict):
         raise ValueError("El archivo de configuración debe ser un objeto YAML")
-    for section, keys in (("mqtt", ("password",)), ("beacon", ("on_url", "off_url"))):
+    for section, keys in (("mqtt", ("password",)), ("beacon", ("on_url", "off_url")),
+                          ("central", ("token",))):
         values = raw.get(section)
         if isinstance(values, dict):
             for key in keys:

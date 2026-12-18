@@ -376,6 +376,9 @@ ACTION_LABELS = {
     "ausencia.eliminada": "Quitó una ausencia",
     "reemplazo.creado": "Agregó un reemplazo",
     "reemplazo.eliminado": "Quitó un reemplazo",
+    "maestro.enlazado": "Enlazó el nodo maestro",
+    "app.tomar": "Tomó una alerta desde la app",
+    "app.cerrar": "Cerró una alerta desde la app",
 }
 
 

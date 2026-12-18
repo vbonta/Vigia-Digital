@@ -1,6 +1,6 @@
 # Servidor central
 
-Uno por hospital. Verifica las identidades que entrega Keycloak, guarda la **planilla de turnos** en PostgreSQL, sabe en todo momento **quién está de turno** en cada unidad (sin que nadie marque nada) y sirve el **panel de gestión** para jefaturas, coordinación, calidad e informática. Cada cambio queda en una auditoría encadenada.
+Uno por hospital. Verifica las identidades que entrega Keycloak, guarda la **planilla de turnos** en PostgreSQL, sabe en todo momento **quién está de turno** en cada unidad (sin que nadie marque nada), reparte las **alertas en vivo** de los nodos maestros a la app de los celulares y sirve el **panel de gestión** para jefaturas, coordinación, calidad e informática. Cada cambio queda en una auditoría encadenada.
 
 Las unidades no dependen de él: si el servidor central se cae, los nodos, el maestro y la estación de enfermería siguen detectando y alertando.
 
@@ -98,6 +98,24 @@ Abre http://localhost:8100 y presiona **Iniciar sesión**. El panel tiene cinco 
 | Cambios | Quién cambió qué en la planilla (jefatura, coordinación y calidad) |
 | Mi cuenta | Usuario, roles, unidades y sesión |
 
+### Alertas en el celular
+
+El dueño de cada alerta es el nodo maestro de su unidad: el servidor central solo guarda en memoria el último estado que mandó cada maestro, lo reparte a los celulares y lleva las órdenes de la app (tomar, cerrar) hasta el maestro.
+
+1. **Token de la unidad.** Crea el token con que el maestro se identifica (se guarda solo su hash):
+
+   ```powershell
+   python -m vigia_central.cli --config services/central/config.yaml maestro enlazar
+   ```
+
+   Luego configura el maestro con ese token (ver «Enlace con el servidor central» en `services/master/README.md`).
+
+2. **Cliente `vigia-app` en Keycloak.** El reino ya creado no lo tiene: en la consola de Keycloak (http://localhost:8080, reino **vigia**) ve a *Clients → Import client*, elige el archivo `infra/dev/keycloak/client-vigia-app.json` y presiona *Save*. Los reinos nuevos ya lo traen.
+
+3. **La app.** Instalación y uso en `apps/android/README.md`.
+
+Quién recibe y quién actúa: personal, jefatura y coordinación de la unidad reciben la alarma y pueden tomar y cerrar; calidad ve las alertas de todo el hospital, pero su celular no suena ni puede actuar; informática no las recibe. Cada acción desde la app queda en la auditoría del servidor central y en la del maestro (con origen «app»).
+
 ### Auditoría
 
 ```powershell
@@ -125,7 +143,11 @@ Cada cambio guarda quién lo hizo (`keycloak:<usuario>` desde el panel, `cli:<us
 | `DELETE /api/unidades/{id}/ausencias/{aus}` | gestionar | Quita la ausencia |
 | `POST /api/unidades/{id}/reemplazos` | gestionar | `{persona, dia, turno, rol}` → `201`; `409` si está ausente o ya está |
 | `DELETE /api/unidades/{id}/reemplazos/{rem}` | gestionar | Quita el reemplazo |
-| `GET /api/unidades/{id}/cambios` | jefatura, coordinación o calidad | Últimos 30 cambios de la planilla |
+| `GET /api/unidades/{id}/cambios` | jefatura, coordinación o calidad | Últimos 30 cambios de la planilla y acciones desde la app |
+| `POST /api/maestro/estado` | token de la unidad | El maestro informa sus alertas (al cambiar y cada 15 s) |
+| `GET /api/maestro/comandos?espera=25` | token de la unidad | Espera larga: devuelve las órdenes de la app apenas llegan |
+| `POST /api/maestro/comandos/{id}/resultado` | token de la unidad | El maestro responde si pudo aplicar la orden |
+| `WS /api/app/ws` | token de Keycloak de `vigia-app` | Estado en vivo de las alertas; tomar, cerrar y renovar el token. Cierra con 4401 si la sesión no vale y con 4403 si el rol no recibe alertas |
 
 Las horas viajan en UTC (ISO 8601) y el panel las muestra en la hora del hospital, aunque el computador esté en otra zona. Una unidad que no existe responde igual que una sin permiso (`403`), para no revelar cuáles hay.
 

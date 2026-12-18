@@ -19,9 +19,9 @@ class OidcConfig(_Section):
     """Emisor de los tokens: la dirección del reino en Keycloak, tal como la ve el navegador."""
     audience: str = "vigia-api"
     """Los tokens deben estar dirigidos a esta API (claim aud)."""
-    clients: list[str] = Field(default_factory=lambda: ["vigia-panel"], min_length=1)
-    """Aplicaciones que pueden llamar a la API (claim azp). La app Android se suma en la
-    etapa 3."""
+    clients: list[str] = Field(default_factory=lambda: ["vigia-panel", "vigia-app"],
+                               min_length=1)
+    """Aplicaciones que pueden llamar a la API (claim azp): el panel y la app Android."""
     panel_client_id: str = "vigia-panel"
     jwks_url: str | None = None
     """Por defecto, {issuer}/protocol/openid-connect/certs."""

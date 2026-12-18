@@ -363,6 +363,8 @@ def create_app(
                 await asyncio.sleep(tick_s)
 
         tasks = [asyncio.create_task(consume()), asyncio.create_task(ticker())]
+        if master.central_link:
+            tasks.append(asyncio.create_task(master.central_link.run()))
         try:
             yield
         finally:
@@ -370,6 +372,8 @@ def create_app(
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            if master.central_link:
+                await master.central_link.aclose()
 
     app = Starlette(
         routes=[

@@ -10,6 +10,7 @@ correcto reinicia la cuenta. La coordinación puede desbloquear antes desde la l
 comandos.
 """
 
+import re
 import sqlite3
 import uuid
 from collections.abc import Callable
@@ -39,6 +40,8 @@ class StaffMember:
     role: Role
     active: bool
     locked_until: datetime | None
+    username: str | None = None
+    """Su cuenta de Keycloak: con ella actúa desde la app del celular."""
 
     def is_locked(self, now: datetime) -> bool:
         return self.locked_until is not None and self.locked_until > now
@@ -61,7 +64,19 @@ def _member(row: sqlite3.Row) -> StaffMember:
         role=Role(row["role"]),
         active=bool(row["active"]),
         locked_until=from_db(row["locked_until"]),
+        username=row["username"],
     )
+
+
+_USERNAME = re.compile(r"^[A-Za-z0-9._@-]{1,80}$")
+
+
+def check_username(username: str) -> str:
+    username = username.strip()
+    if not _USERNAME.match(username):
+        raise ValueError("El usuario de Keycloak solo admite letras, números, punto, guion, "
+                         "guion bajo y @ (hasta 80)")
+    return username
 
 
 class StaffDirectory:
@@ -83,21 +98,57 @@ class StaffDirectory:
 
     # --- Administración (línea de comandos) ----------------------------------------
 
-    def add(self, display_name: str, role: Role, pin: str, actor: str) -> StaffMember:
+    def add(self, display_name: str, role: Role, pin: str, actor: str,
+            username: str | None = None) -> StaffMember:
         display_name = " ".join(display_name.split())
         if not 1 <= len(display_name) <= 60:
             raise ValueError("El nombre debe tener entre 1 y 60 caracteres")
         check_pin_strength(pin)
+        username = check_username(username) if username else None
         staff_id = str(uuid.uuid4())
         now = to_db(self._clock())
         with transaction(self._conn):
+            self._ensure_username_free(username, staff_id)
             self._conn.execute(
-                "INSERT INTO staff (id, display_name, role, pin_hash, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (staff_id, display_name, role.value, self._hasher.hash(pin), now, now),
+                "INSERT INTO staff (id, display_name, role, pin_hash, username, created_at, "
+                "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (staff_id, display_name, role.value, self._hasher.hash(pin), username, now, now),
             )
-            self._audit.append(actor, "persona.alta", staff_id, {"rol": role.value})
+            self._audit.append(actor, "persona.alta", staff_id,
+                               {"rol": role.value, "usuario": username})
         return self.get(staff_id)
+
+    def set_username(self, staff_id: str, username: str | None, actor: str) -> None:
+        """Vincula (o desvincula, con None) la cuenta de Keycloak de una persona."""
+        username = check_username(username) if username else None
+        with transaction(self._conn):
+            self._ensure_username_free(username, staff_id)
+            cursor = self._conn.execute(
+                "UPDATE staff SET username = ?, updated_at = ? WHERE id = ?",
+                (username, to_db(self._clock()), staff_id),
+            )
+            if cursor.rowcount == 0:
+                raise KeyError(f"No existe la persona {staff_id}")
+            self._audit.append(actor, "persona.usuario", staff_id, {"usuario": username})
+
+    def _ensure_username_free(self, username: str | None, staff_id: str) -> None:
+        if username is None:
+            return
+        row = self._conn.execute(
+            "SELECT display_name FROM staff WHERE username = ? AND active = 1 AND id != ?",
+            (username, staff_id),
+        ).fetchone()
+        if row:
+            raise ValueError(f"El usuario {username} ya es de {row['display_name']}")
+
+    def by_username(self, username: str) -> StaffMember:
+        """La persona activa con esa cuenta de Keycloak."""
+        row = self._conn.execute(
+            "SELECT * FROM staff WHERE username = ? AND active = 1", (username,)
+        ).fetchone()
+        if row is None:
+            raise KeyError(f"El usuario {username} no está en el personal de esta unidad")
+        return _member(row)
 
     def set_pin(self, staff_id: str, pin: str, actor: str) -> None:
         check_pin_strength(pin)

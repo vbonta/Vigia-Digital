@@ -44,6 +44,13 @@ security:
   pin_lockout_s: 300             # primer bloqueo; los siguientes duran el doble
   enrollment_ttl_s: 900          # vigencia del enlace para registrar una estación
 
+# Enlace con el servidor central del hospital (opcional): con él, las alertas llegan a la
+# app de los celulares. Sin esta sección, el maestro trabaja solo. El token lo entrega
+# «vigia-central maestro enlazar» y se lee de una variable de entorno, nunca del archivo.
+# central:
+#   url: http://localhost:8100
+#   token: ${VIGIA_MAESTRO_TOKEN}
+
 # Salas y camas de la unidad. Las cámaras no se configuran aquí: cada nodo informa en
 # sus latidos qué cámaras tiene y qué sala vigila cada una.
 rooms:

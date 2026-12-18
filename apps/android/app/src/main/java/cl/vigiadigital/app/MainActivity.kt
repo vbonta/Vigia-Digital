@@ -1,0 +1,217 @@
+package cl.vigiadigital.app
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.view.View
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import cl.vigiadigital.app.AlertStore.Connection
+import cl.vigiadigital.app.databinding.ActivityMainBinding
+import cl.vigiadigital.app.databinding.ItemAlertBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var auth: Auth
+    private lateinit var settings: AppSettings
+
+    private val login = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        auth.finishLogin(result.data) { error ->
+            if (error == null) {
+                toast("Sesión iniciada")
+                AlertService.start(this)
+            } else {
+                toast(error)
+            }
+            render()
+        }
+    }
+
+    private val notificationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { render() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        auth = Auth(this)
+        settings = AppSettings(this)
+
+        binding.loginButton.setOnClickListener {
+            if (auth.isLoggedIn) {
+                AlertService.stop(this)
+                auth.logout { render() }
+                render()
+            } else {
+                binding.loginButton.isEnabled = false
+                auth.startLogin(
+                    onIntent = { login.launch(it) },
+                    onError = {
+                        toast(it)
+                        render()
+                    },
+                )
+            }
+        }
+        binding.receiveButton.setOnClickListener {
+            if (isReceiving()) AlertService.stop(this) else AlertService.start(this)
+        }
+        binding.notificationsButton.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        binding.fullScreenButton.setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")),
+                )
+            }
+        }
+        binding.batteryButton.setOnClickListener {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
+            )
+        }
+        binding.serverButton.setOnClickListener { editServer() }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                AlertStore.current.collect { render() }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        render()
+    }
+
+    override fun onDestroy() {
+        auth.dispose()
+        super.onDestroy()
+    }
+
+    private fun isReceiving(): Boolean =
+        AlertStore.current.value.connection in setOf(Connection.CONNECTING, Connection.CONNECTED, Connection.RETRYING)
+
+    private fun render() {
+        val ui = AlertStore.current.value
+        val loggedIn = auth.isLoggedIn
+        val name = ui.state?.displayName?.takeIf { it.isNotBlank() }
+        binding.user.text = when {
+            !loggedIn -> "Sin sesión"
+            name != null -> name
+            else -> "Sesión iniciada"
+        }
+        binding.loginButton.isEnabled = true
+        binding.loginButton.text = if (loggedIn) "Cerrar sesión" else "Iniciar sesión"
+
+        val (title, color) = when (ui.connection) {
+            Connection.CONNECTED -> "Recibiendo alertas" to R.color.ok_green
+            Connection.CONNECTING -> "Conectando…" to R.color.warn_amber
+            Connection.RETRYING -> "Sin conexión" to R.color.alarm_red
+            Connection.SESSION_EXPIRED -> "Sesión vencida" to R.color.alarm_red
+            Connection.FORBIDDEN -> "Sin permiso" to R.color.alarm_red
+            Connection.OFF -> "No estás recibiendo alertas" to R.color.warn_amber
+        }
+        binding.status.text = title
+        binding.status.setTextColor(ContextCompat.getColor(this, color))
+        val offline = ui.state?.units.orEmpty().filter { !it.connected }.map { it.name }
+        binding.statusDetail.text = listOfNotNull(
+            ui.detail,
+            offline.takeIf { it.isNotEmpty() && ui.connection == Connection.CONNECTED }
+                ?.let { "Unidad sin conexión con el servidor: ${it.joinToString()}" },
+        ).joinToString("\n")
+        binding.statusDetail.visibility = if (binding.statusDetail.text.isNullOrBlank()) View.GONE else View.VISIBLE
+
+        binding.receiveButton.isEnabled = loggedIn
+        binding.receiveButton.text = if (isReceiving()) "Dejar de recibir alertas" else "Recibir alertas"
+
+        renderPermissions()
+        renderAlerts(ui)
+        binding.serverButton.text = "Servidor: ${settings.serverUrl}"
+    }
+
+    private fun renderPermissions() {
+        val needsNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        val needsFullScreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
+            !getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+        val needsBattery = !getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        binding.notificationsButton.visibility = if (needsNotifications) View.VISIBLE else View.GONE
+        binding.fullScreenButton.visibility = if (needsFullScreen) View.VISIBLE else View.GONE
+        binding.batteryButton.visibility = if (needsBattery) View.VISIBLE else View.GONE
+        binding.permissionsBox.visibility =
+            if (needsNotifications || needsFullScreen || needsBattery) View.VISIBLE else View.GONE
+    }
+
+    private fun renderAlerts(ui: AlertStore.Ui) {
+        binding.alertList.removeAllViews()
+        val items = ui.state?.units.orEmpty().flatMap { unit -> unit.alerts.map { unit to it } }
+        binding.emptyAlerts.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        for ((unit, alert) in items) {
+            val item = ItemAlertBinding.inflate(layoutInflater, binding.alertList, false)
+            item.alertTitle.text = alert.typeName
+            item.alertPlace.text = "${alert.place} · ${unit.name}"
+            item.alertStatus.text = if (alert.isTaken) "En atención · ${alert.takenBy ?: ""}" else "Sin tomar"
+            item.alertStatus.setTextColor(
+                ContextCompat.getColor(this, if (alert.isOpen) R.color.alarm_red else R.color.vigia_blue),
+            )
+            item.card.setOnClickListener { startActivity(AlertActivity.intent(this, unit.id, alert.id)) }
+            binding.alertList.addView(item.root)
+        }
+    }
+
+    private fun editServer() {
+        val padding = (16 * resources.displayMetrics.density).toInt()
+        val server = EditText(this).apply {
+            hint = "Servidor central"
+            setText(settings.serverUrl)
+        }
+        val issuer = EditText(this).apply {
+            hint = "Keycloak (emisor)"
+            setText(settings.issuer)
+        }
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padding, padding / 2, padding, 0)
+            addView(server)
+            addView(issuer)
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle("Servidor del hospital")
+            .setMessage("Con el teléfono conectado por USB y adb reverse, deja localhost.")
+            .setView(box)
+            .setPositiveButton("Guardar") { _, _ ->
+                val issuerChanged = issuer.text.toString().trim().trimEnd('/') != settings.issuer
+                settings.serverUrl = server.text.toString()
+                settings.issuer = issuer.text.toString()
+                if (issuerChanged) {
+                    AlertService.stop(this)
+                    auth.clear() // la sesión era de otro Keycloak
+                }
+                render()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+}

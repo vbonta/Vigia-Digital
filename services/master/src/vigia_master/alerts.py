@@ -191,7 +191,8 @@ class AlertService:
             )
         return result, self.get(alert_id)
 
-    def take(self, alert_id: str, member: StaffMember, station_id: str | None) -> Alert:
+    def take(self, alert_id: str, member: StaffMember, station_id: str | None,
+             origin: str = "estacion") -> Alert:
         now = self._clock()
         with transaction(self._conn):
             alert = self.get(alert_id)
@@ -199,11 +200,12 @@ class AlertService:
                 raise AlertConflict(f"Ya la tomó {alert.taken_by_name}")
             if alert.status is AlertStatus.CLOSED:
                 raise AlertConflict("La alerta ya está cerrada")
-            self._mark_taken(alert, member, station_id, now)
+            self._mark_taken(alert, member, station_id, now, origin)
         return self.get(alert_id)
 
     def close(
-        self, alert_id: str, member: StaffMember, station_id: str | None, outcome: str
+        self, alert_id: str, member: StaffMember, station_id: str | None, outcome: str,
+        origin: str = "estacion",
     ) -> Alert:
         now = self._clock()
         with transaction(self._conn):
@@ -213,7 +215,7 @@ class AlertService:
             if outcome not in OUTCOMES[alert.type]:
                 raise ValueError(f"Resultado no válido para esta alerta: {outcome}")
             if alert.status is AlertStatus.OPEN:
-                self._mark_taken(alert, member, station_id, now)
+                self._mark_taken(alert, member, station_id, now, origin)
             self._conn.execute(
                 "UPDATE alerts SET status = 'cerrada', closed_at = ?, closed_by = ?, outcome = ? "
                 "WHERE id = ?",
@@ -222,13 +224,13 @@ class AlertService:
             self._action(alert_id, "cerrar", member, station_id, now, {"resultado": outcome})
             self._audit.append(
                 f"persona:{member.id}", "alerta.cerrada", alert_id,
-                {"resultado": outcome, "estacion": station_id,
+                {"resultado": outcome, "estacion": station_id, "origen": origin,
                  "segundos_desde_apertura": round((now - alert.opened_at).total_seconds(), 1)},
             )
         return self.get(alert_id)
 
     def _mark_taken(self, alert: Alert, member: StaffMember, station_id: str | None,
-                    now: datetime) -> None:
+                    now: datetime, origin: str = "estacion") -> None:
         updated = self._conn.execute(
             "UPDATE alerts SET status = 'tomada', taken_at = ?, taken_by = ? "
             "WHERE id = ? AND status = 'abierta'",
@@ -239,7 +241,7 @@ class AlertService:
         self._action(alert.id, "tomar", member, station_id, now, None)
         self._audit.append(
             f"persona:{member.id}", "alerta.tomada", alert.id,
-            {"estacion": station_id,
+            {"estacion": station_id, "origen": origin,
              "segundos_hasta_tomar": round((now - alert.opened_at).total_seconds(), 1)},
         )
 

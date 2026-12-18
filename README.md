@@ -16,7 +16,7 @@ vigia-digital/
 │   └── central/             Servidor central: identidad (Keycloak), planilla y turnos, auditoría y panel de gestión
 ├── apps/
 │   ├── panel/               (el panel de gestión lo sirve services/central)
-│   └── android/             App Android en Kotlin (etapa 3)
+│   └── android/             App Android en Kotlin: alarma de caída en el celular (etapa 3)
 ├── infra/
 │   ├── dev/                 PostgreSQL y Keycloak de desarrollo (Docker Compose)
 │   └── lab/                 Broker MQTT del laboratorio, con usuarios y permisos

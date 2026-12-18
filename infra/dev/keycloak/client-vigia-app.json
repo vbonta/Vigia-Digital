@@ -1,0 +1,50 @@
+{
+  "clientId": "vigia-app",
+  "name": "App Android del personal",
+  "description": "Aplicación nativa pública: Authorization Code con PKCE y redirección a la app, sin secreto",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": true,
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "frontchannelLogout": false,
+  "fullScopeAllowed": true,
+  "redirectUris": [
+    "cl.vigiadigital.app:/oauth2redirect"
+  ],
+  "webOrigins": [],
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "post.logout.redirect.uris": "cl.vigiadigital.app:/oauth2redirect"
+  },
+  "protocolMappers": [
+    {
+      "name": "unidades",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-group-membership-mapper",
+      "consentRequired": false,
+      "config": {
+        "full.path": "true",
+        "claim.name": "groups",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
+      "name": "audiencia-api",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-audience-mapper",
+      "consentRequired": false,
+      "config": {
+        "included.client.audience": "vigia-api",
+        "id.token.claim": "false",
+        "access.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    }
+  ]
+}

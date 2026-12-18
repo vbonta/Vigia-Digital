@@ -13,10 +13,17 @@ import sqlite3
 import time
 from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from vigia_common import DetectionEvent, EventType, Heartbeat, utcnow
-from vigia_master.alerts import OUTCOMES, Alert, AlertService, AlertStatus, IngestResult
+from vigia_master.alerts import (
+    OUTCOMES,
+    Alert,
+    AlertConflict,
+    AlertService,
+    AlertStatus,
+    IngestResult,
+)
 from vigia_master.audit import AuditLog
 from vigia_master.beacon import BeaconController, Relay
 from vigia_master.config import MasterConfig
@@ -27,6 +34,9 @@ from vigia_master.ingest import MessageRouter
 from vigia_master.security import PinHasher
 from vigia_master.staff import StaffDirectory, StaffMember
 from vigia_master.stations import Station, StationRegistry
+
+if TYPE_CHECKING:
+    from vigia_master.central_link import CentralLink
 
 log = logging.getLogger(__name__)
 
@@ -71,6 +81,7 @@ class Master:
         self.beacon = BeaconController(relay, config.beacon.resend_s, monotonic)
         self.hub = Hub()
         self.mqtt_connected: Callable[[], bool] = lambda: False
+        self.central_link: CentralLink | None = None
         self._clock = clock
         self._monotonic = monotonic
         self._last_signature: tuple | None = None
@@ -118,6 +129,46 @@ class Master:
         await self.publish_state()
         return alert
 
+    # --- Acciones desde la app (vía el servidor central) -------------------------------
+
+    async def apply_remote(self, command: dict[str, Any]) -> dict[str, Any]:
+        """Aplica una orden que llegó del servidor central. La persona se identifica por su
+        cuenta de Keycloak (ya verificada por el servidor central), no por PIN."""
+        action = command.get("accion")
+        alert_id = str(command.get("alerta", ""))
+        username = str(command.get("usuario", ""))
+        try:
+            member = self.staff.by_username(username)
+            if action == "tomar":
+                self.alerts.take(alert_id, member, None, origin="app")
+            elif action == "cerrar":
+                current = self.alerts.get(alert_id)
+                outcome = str(command.get("resultado", ""))
+                if outcome not in OUTCOMES[current.type]:
+                    return {"ok": False, "error": "Resultado no válido para esta alerta"}
+                self.alerts.close(alert_id, member, None, outcome, origin="app")
+            else:
+                return {"ok": False, "error": "Acción desconocida"}
+        except KeyError as exc:
+            return {"ok": False, "error": str(exc.args[0]) if exc.args else "No existe"}
+        except (AlertConflict, ValueError) as exc:
+            return {"ok": False, "error": str(exc)}
+        log.info("Alerta %s: %s desde la app por %s", alert_id, action, member.display_name)
+        await self.publish_state()
+        return {"ok": True}
+
+    def central_snapshot(self) -> dict[str, Any]:
+        """Lo que el servidor central necesita para avisar a los celulares."""
+        snapshot = self.snapshot()
+        return {
+            "unidad": snapshot["unit"]["id"],
+            "nombre": snapshot["unit"]["name"],
+            "hora": snapshot["server_time"],
+            "alertas": snapshot["alerts"],
+            "cerradas": snapshot["closed"],
+            "avisos": [w for w in snapshot["warnings"] if not w.get("enlace")],
+        }
+
     # --- Estado y avisos --------------------------------------------------------------
 
     async def tick(self) -> None:
@@ -127,7 +178,9 @@ class Master:
             if not self.stations.is_active(station_id):
                 log.warning("Estación %s revocada: se corta su conexión", station_id)
                 self.hub.disconnect_station(station_id)
-        signature = (self.coverage.snapshot().signature(), self.mqtt_connected())
+        link = self.central_link
+        signature = (self.coverage.snapshot().signature(), self.mqtt_connected(),
+                     link.connected if link else None)
         due = self._monotonic() - self._last_broadcast >= KEEPALIVE_S
         if signature != self._last_signature or due:
             self._last_signature = signature
@@ -142,6 +195,8 @@ class Master:
         await self.update_beacon()
         self.hub.broadcast(json.dumps(self.snapshot(), ensure_ascii=False))
         self._last_broadcast = self._monotonic()
+        if self.central_link:
+            self.central_link.notify()
 
     def snapshot(self) -> dict[str, Any]:
         config = self.config
@@ -175,6 +230,9 @@ class Master:
                                      + ", ".join(coverage.unknown_rooms) + "."))
         if beacon.error:
             warnings.append(_warning("alta", "La baliza no responde."))
+        if self.central_link and not self.central_link.connected:
+            warnings.append({**_warning("media", "Sin conexión con el servidor central: las "
+                                        "alertas no llegan a los celulares."), "enlace": True})
 
         return {
             "type": "state",

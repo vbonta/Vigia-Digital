@@ -12,9 +12,11 @@ Respuestas de error, según RFC 6750:
 El motivo exacto de un rechazo va a los registros, nunca al cliente.
 """
 
+import asyncio
 import logging
 import mimetypes
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -40,6 +42,7 @@ from vigia_central.auth import ROLE_LABELS, InvalidToken, KeysUnavailable, Princ
 from vigia_central.config import CentralConfig
 
 if TYPE_CHECKING:
+    from vigia_central.live import LiveHub, MasterLinks
     from vigia_central.store import RosterStore
 
 log = logging.getLogger(__name__)
@@ -270,8 +273,28 @@ def create_app(
     verifier: TokenVerifier,
     store: "RosterStore",
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    live: "LiveHub | None" = None,
+    links: "MasterLinks | None" = None,
+    watch_s: float = 5.0,
 ) -> Starlette:
+    from vigia_central.live import LiveHub, MasterLinks
+    from vigia_central.web_live import routes as live_routes
     from vigia_central.web_roster import routes as roster_routes
+
+    live = live or LiveHub()
+
+    @asynccontextmanager
+    async def lifespan(app: Starlette) -> AsyncIterator[None]:
+        async def watch() -> None:
+            while True:
+                await asyncio.sleep(watch_s)
+                live.check_offline()
+
+        task = asyncio.create_task(watch())
+        try:
+            yield
+        finally:
+            task.cancel()
 
     app = Starlette(
         routes=[
@@ -282,13 +305,17 @@ def create_app(
             Route("/api/unidades", units),
             Route("/api/unidades/{unit_id}", unit_detail),
             *roster_routes(),
+            *live_routes(),
             Route("/api/{rest:path}", api_not_found),
             Mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static"),
         ],
+        lifespan=lifespan,
     )
     app.state.config = config
     app.state.verifier = verifier
     app.state.store = store
     app.state.clock = clock
+    app.state.live = live
+    app.state.links = links or MasterLinks(store.db, clock)
     app.add_middleware(SecurityHeaders, identity_origin=origin_of(config.oidc.issuer))
     return app

@@ -94,6 +94,11 @@ def cmd_serve(config: MasterConfig, args: argparse.Namespace) -> int:  # pragma:
     conn = connect(config.database)
     pepper = load_or_create_pepper(config.security.pin_pepper_file)
     master = Master(config, conn, PinHasher(pepper), relay=build_relay(config))
+    if config.central:
+        from vigia_master.central_link import CentralLink
+
+        master.central_link = CentralLink(master, config.central)
+        logging.info("Enlace con el servidor central: %s", config.central.url)
 
     def start_mqtt(queue: asyncio.Queue) -> Callable[[], None]:
         subscriber = MqttSubscriber(config.mqtt, config.mqtt_client_id,
@@ -115,8 +120,23 @@ def cmd_serve(config: MasterConfig, args: argparse.Namespace) -> int:  # pragma:
 
 def cmd_staff_add(ctx: Context, args: argparse.Namespace) -> int:
     pin = read_pin(ctx.pin_prompt)
-    member = ctx.staff.add(args.nombre, Role(args.rol), pin, actor=actor())
-    print(f"Agregada: {member.display_name} ({member.role.value}) · id {member.id[:8]}")
+    member = ctx.staff.add(args.nombre, Role(args.rol), pin, actor=actor(),
+                           username=args.usuario)
+    account = f" · usuario {member.username}" if member.username else ""
+    print(f"Agregada: {member.display_name} ({member.role.value}) · id {member.id[:8]}{account}")
+    return 0
+
+
+def cmd_staff_username(ctx: Context, args: argparse.Namespace) -> int:
+    member = ctx.staff.find(args.id)
+    username = None if args.quitar else args.usuario
+    if not args.quitar and not username:
+        raise ValueError("Indica el usuario de Keycloak o usa --quitar")
+    ctx.staff.set_username(member.id, username, actor=actor())
+    if username:
+        print(f"{member.display_name} ahora puede actuar desde la app como «{username}».")
+    else:
+        print(f"{member.display_name} ya no está vinculada a una cuenta de Keycloak.")
     return 0
 
 
@@ -126,12 +146,13 @@ def cmd_staff_list(ctx: Context, args: argparse.Namespace) -> int:
         print("No hay personal registrado.")
         return 0
     now = utcnow()
-    print(f"{'ID':<10}{'NOMBRE':<32}{'ROL':<14}ESTADO")
+    print(f"{'ID':<10}{'NOMBRE':<32}{'ROL':<14}{'USUARIO':<16}ESTADO")
     for member in members:
         state = "activa" if member.active else "inactiva"
         if member.is_locked(now):
             state += f", bloqueada hasta {member.locked_until:%H:%M} UTC"
-        print(f"{member.id[:8]:<10}{member.display_name:<32}{member.role.value:<14}{state}")
+        print(f"{member.id[:8]:<10}{member.display_name:<32}{member.role.value:<14}"
+              f"{member.username or '-':<16}{state}")
     return 0
 
 
@@ -299,6 +320,7 @@ def build_parser() -> argparse.ArgumentParser:
     add = staff_sub.add_parser("agregar", help="Agrega una persona (pide su PIN)")
     add.add_argument("--nombre", required=True)
     add.add_argument("--rol", choices=[role.value for role in Role], default=Role.STAFF.value)
+    add.add_argument("--usuario", help="Su cuenta de Keycloak, para actuar desde la app")
     add.set_defaults(run=cmd_staff_add)
     listing = staff_sub.add_parser("listar", help="Lista el personal")
     listing.add_argument("--todos", action="store_true", help="Incluye personas inactivas")
@@ -313,6 +335,11 @@ def build_parser() -> argparse.ArgumentParser:
         action = staff_sub.add_parser(name, help=help_text)
         action.add_argument("id", help="Identificador (bastan los primeros caracteres)")
         action.set_defaults(run=cmd_staff_pin if method is None else _staff_action(method, message))
+    account = staff_sub.add_parser("usuario", help="Vincula su cuenta de Keycloak (para la app)")
+    account.add_argument("id", help="Identificador (bastan los primeros caracteres)")
+    account.add_argument("usuario", nargs="?", help="Usuario de Keycloak, p. ej. victor")
+    account.add_argument("--quitar", action="store_true", help="Quita la vinculación")
+    account.set_defaults(run=cmd_staff_username)
 
     station = sub.add_parser("estacion", help="Estaciones de enfermería (pantallas del panel)")
     station_sub = station.add_subparsers(dest="action", required=True, metavar="acción")

@@ -57,9 +57,11 @@ Cada persona elige su PIN. El comando lo pide dos veces y no lo muestra. Rechaza
 
 ```powershell
 vigia-master personal agregar --nombre "Ana Pérez"
-vigia-master personal agregar --nombre "Luis Soto" --rol jefatura
+vigia-master personal agregar --nombre "Luis Soto" --rol jefatura --usuario lsoto
 vigia-master personal listar
 ```
+
+`--usuario` es la cuenta de Keycloak de la persona: con ella toma y cierra alertas desde la app del celular, sin PIN (ya se identificó con clave y código). A alguien que ya existe se le vincula con `vigia-master personal usuario <id> <usuario>`.
 
 ## Iniciar el maestro
 
@@ -68,6 +70,21 @@ vigia-master servir
 ```
 
 El panel queda en la dirección de `web.public_url` (por defecto http://localhost:8000).
+
+## Enlace con el servidor central (alertas en el celular)
+
+Con el enlace, el maestro envía sus alertas al servidor central, que las reparte a la app de los celulares, y aplica las acciones que llegan desde la app. Siempre es el maestro el que llama, así que el servidor central no necesita entrar a la red de la unidad. Si el enlace se corta, la unidad sigue funcionando sola y la estación muestra «Sin conexión con el servidor central».
+
+1. En el servidor central, crea el token de la unidad: `vigia-central --config services/central/config.yaml maestro enlazar`.
+2. Agrega al final de `services/master/config.yaml`:
+
+   ```yaml
+   central:
+     url: http://localhost:8100
+     token: ${VIGIA_MAESTRO_TOKEN}
+   ```
+
+3. En la PowerShell del maestro, antes de `vigia-master servir`: `$env:VIGIA_MAESTRO_TOKEN = "vgm_…"` (el token del paso 1). El token nunca va escrito en el archivo.
 
 ## Registrar la estación de enfermería
 
@@ -129,6 +146,7 @@ Si la estación pierde la conexión con el maestro, la pantalla completa lo dice
 | `vigia-master personal agregar --nombre "…" [--rol personal\|jefatura\|coordinacion]` | Agrega a una persona y pide su PIN |
 | `vigia-master personal listar [--todos]` | Lista el personal, con bloqueos |
 | `vigia-master personal pin <id>` | Cambia un PIN |
+| `vigia-master personal usuario <id> <usuario>` (o `--quitar`) | Vincula su cuenta de Keycloak, para actuar desde la app |
 | `vigia-master personal desactivar\|reactivar\|desbloquear <id>` | Baja, reactivación o desbloqueo |
 | `vigia-master estacion registrar --nombre "…"` | Crea una estación y su enlace de registro |
 | `vigia-master estacion nuevo-enlace <id>` | Nuevo enlace para una estación existente |

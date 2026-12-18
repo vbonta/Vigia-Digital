@@ -37,7 +37,7 @@ def member(store, code, unit=UNIT):
 def test_migrar_dos_veces_no_hace_nada(database):
     assert pending_migrations(database) == []
     assert migrate(database) == []
-    assert applied_migrations(database) == {1}
+    assert applied_migrations(database) == {1, 2}
 
 
 # --- Planilla -------------------------------------------------------------------------

@@ -79,6 +79,10 @@ Para ver la protección contra fuerza bruta, equivócate de clave 5 veces seguid
 
 Con PostgreSQL y Keycloak corriendo, el servidor central guarda la planilla en la base `vigia_central`, verifica los tokens de Keycloak y sirve el panel de gestión en http://localhost:8100. Puesta en marcha: `services/central/README.md`.
 
+## 7. Cliente de la app Android
+
+Un reino creado antes de la etapa 3 no tiene el cliente `vigia-app`. Impórtalo una vez: consola de Keycloak → reino **vigia** → *Clients → Import client* → archivo `infra/dev/keycloak/client-vigia-app.json` → *Save*.
+
 ## Detener
 
 ```powershell

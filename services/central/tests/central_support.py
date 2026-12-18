@@ -98,7 +98,7 @@ class FakeIdentityProvider:
 
 def make_verifier(idp: FakeIdentityProvider, clock: FakeClock | None = None) -> TokenVerifier:
     cache = JwksCache(idp.jwks, clock=clock or FakeClock())
-    return TokenVerifier(issuer=ISSUER, audience=AUDIENCE, clients=[PANEL], keys=cache)
+    return TokenVerifier(issuer=ISSUER, audience=AUDIENCE, clients=[PANEL, "vigia-app"], keys=cache)
 
 
 class _OkCursor:

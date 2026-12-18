@@ -58,3 +58,9 @@ def can_see_changes(principal: Principal, unit: str, hospital_units: list[str]) 
     if Role.QUALITY in principal.roles:
         return unit in hospital_units
     return can_manage_roster(principal, unit) and unit in hospital_units
+
+
+def can_act_on_alerts(principal: Principal, unit: str) -> bool:
+    """Tomar y cerrar alertas desde la app: el personal de la unidad (personal, jefatura y
+    coordinación). Calidad las ve para analizar, pero no las atiende."""
+    return bool(principal.roles & UNIT_ROLES) and unit in principal.units

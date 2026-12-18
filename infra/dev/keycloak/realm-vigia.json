@@ -10,11 +10,11 @@
   "resetPasswordAllowed": false,
   "editUsernameAllowed": false,
   "internationalizationEnabled": true,
-  "supportedLocales": ["es"],
+  "supportedLocales": [
+    "es"
+  ],
   "defaultLocale": "es",
-
   "passwordPolicy": "length(12) and notUsername(undefined) and notEmail(undefined) and passwordHistory(5)",
-
   "bruteForceProtected": true,
   "permanentLockout": false,
   "failureFactor": 5,
@@ -23,32 +23,42 @@
   "minimumQuickLoginWaitSeconds": 60,
   "quickLoginCheckMilliSeconds": 1000,
   "maxDeltaTimeSeconds": 43200,
-
   "otpPolicyType": "totp",
   "otpPolicyAlgorithm": "HmacSHA1",
   "otpPolicyDigits": 6,
   "otpPolicyPeriod": 30,
   "otpPolicyLookAheadWindow": 1,
-
   "accessTokenLifespan": 300,
   "ssoSessionIdleTimeout": 1800,
   "ssoSessionMaxLifespan": 43200,
-
   "eventsEnabled": true,
   "eventsExpiration": 7776000,
   "adminEventsEnabled": true,
   "adminEventsDetailsEnabled": true,
-
   "roles": {
     "realm": [
-      {"name": "personal", "description": "Personal de turno: recibe, toma y cierra alertas de su unidad"},
-      {"name": "jefatura", "description": "Jefatura de turno: ve su unidad, recibe escalamientos y aprueba la planilla"},
-      {"name": "coordinacion", "description": "Coordinación de la unidad: planilla, personal y reportes de su unidad"},
-      {"name": "calidad", "description": "Calidad y seguridad del paciente: análisis de casos y planes de mejora"},
-      {"name": "informatica", "description": "Informática: equipos, cámaras, nodos y estaciones. No ve alertas clínicas"}
+      {
+        "name": "personal",
+        "description": "Personal de turno: recibe, toma y cierra alertas de su unidad"
+      },
+      {
+        "name": "jefatura",
+        "description": "Jefatura de turno: ve su unidad, recibe escalamientos y aprueba la planilla"
+      },
+      {
+        "name": "coordinacion",
+        "description": "Coordinación de la unidad: planilla, personal y reportes de su unidad"
+      },
+      {
+        "name": "calidad",
+        "description": "Calidad y seguridad del paciente: análisis de casos y planes de mejora"
+      },
+      {
+        "name": "informatica",
+        "description": "Informática: equipos, cámaras, nodos y estaciones. No ve alertas clínicas"
+      }
     ]
   },
-
   "groups": [
     {
       "name": "unidades",
@@ -57,25 +67,65 @@
         {
           "name": "salud-mental",
           "path": "/unidades/salud-mental",
-          "attributes": {"hospital_id": ["hospital-demo"], "unit_name": ["Salud Mental Adultos"]}
+          "attributes": {
+            "hospital_id": [
+              "hospital-demo"
+            ],
+            "unit_name": [
+              "Salud Mental Adultos"
+            ]
+          }
         }
       ]
     }
   ],
-
   "requiredActions": [
-    {"alias": "CONFIGURE_TOTP", "name": "Configure OTP", "providerId": "CONFIGURE_TOTP",
-     "enabled": true, "defaultAction": true, "priority": 10, "config": {}},
-    {"alias": "UPDATE_PASSWORD", "name": "Update Password", "providerId": "UPDATE_PASSWORD",
-     "enabled": true, "defaultAction": false, "priority": 30, "config": {}},
-    {"alias": "UPDATE_PROFILE", "name": "Update Profile", "providerId": "UPDATE_PROFILE",
-     "enabled": true, "defaultAction": false, "priority": 40, "config": {}},
-    {"alias": "VERIFY_PROFILE", "name": "Verify Profile", "providerId": "VERIFY_PROFILE",
-     "enabled": true, "defaultAction": false, "priority": 90, "config": {}},
-    {"alias": "update_user_locale", "name": "Update User Locale", "providerId": "update_user_locale",
-     "enabled": true, "defaultAction": false, "priority": 1000, "config": {}}
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30,
+      "config": {}
+    },
+    {
+      "alias": "UPDATE_PROFILE",
+      "name": "Update Profile",
+      "providerId": "UPDATE_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 40,
+      "config": {}
+    },
+    {
+      "alias": "VERIFY_PROFILE",
+      "name": "Verify Profile",
+      "providerId": "VERIFY_PROFILE",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 90,
+      "config": {}
+    },
+    {
+      "alias": "update_user_locale",
+      "name": "Update User Locale",
+      "providerId": "update_user_locale",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 1000,
+      "config": {}
+    }
   ],
-
   "clients": [
     {
       "clientId": "vigia-panel",
@@ -90,11 +140,67 @@
       "serviceAccountsEnabled": false,
       "frontchannelLogout": true,
       "fullScopeAllowed": true,
-      "redirectUris": ["http://localhost:5173/*", "http://localhost:8100/*"],
-      "webOrigins": ["http://localhost:5173", "http://localhost:8100"],
+      "redirectUris": [
+        "http://localhost:5173/*",
+        "http://localhost:8100/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5173",
+        "http://localhost:8100"
+      ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "http://localhost:5173/*##http://localhost:8100/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "unidades",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "audiencia-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "vigia-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "vigia-app",
+      "name": "App Android del personal",
+      "description": "Aplicación nativa pública: Authorization Code con PKCE y redirección a la app, sin secreto",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "cl.vigiadigital.app:/oauth2redirect"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "cl.vigiadigital.app:/oauth2redirect"
       },
       "protocolMappers": [
         {

@@ -169,6 +169,10 @@ class TokenVerifier:
         self.keys = keys
         self._leeway = leeway_s
 
+    @property
+    def leeway_s(self) -> int:
+        return self._leeway
+
     def verify(self, token: str) -> Principal:
         try:
             header = jwt.get_unverified_header(token)

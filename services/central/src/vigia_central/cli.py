@@ -5,6 +5,7 @@
     vigia-central --config config.yaml planilla cargar archivo  carga la planilla de una unidad
     vigia-central --config config.yaml planilla turno           quién está de turno ahora
     vigia-central --config config.yaml planilla calendario      los próximos turnos
+    vigia-central --config config.yaml maestro enlazar          token para el nodo maestro
     vigia-central --config config.yaml auditoria verificar      revisa la cadena de auditoría
     vigia-central --config config.yaml servir                   inicia la API y el panel
 
@@ -258,6 +259,31 @@ def cmd_roster_calendar(config: CentralConfig, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_master_link(config: CentralConfig, args: argparse.Namespace) -> int:
+    from vigia_central.live import MasterLinks
+
+    unit = _unit(config, args.unidad)
+    store = _ready_store(config, args)
+    token = MasterLinks(store.db).create(unit, actor())
+    print(f"Token del nodo maestro de {config.unit_name(unit)} (se muestra una sola vez):\n")
+    print(f"  {token}\n")
+    print("En la PowerShell del nodo maestro, antes de «vigia-master servir»:")
+    print(f'  $env:VIGIA_MAESTRO_TOKEN = "{token}"')
+    print("Si ya había un token, dejó de servir: el maestro debe usar este.")
+    return 0
+
+
+def cmd_master_list(config: CentralConfig, args: argparse.Namespace) -> int:
+    from vigia_central.live import MasterLinks
+
+    store = _ready_store(config, args)
+    for row in MasterLinks(store.db).listing():
+        when = (f"enlazado el {_local(row['created_at'], config)} por {row['created_by']}"
+                if row["created_at"] else "sin enlazar")
+        print(f"{row['id']:<24} {row['name']:<28} {when}")
+    return 0
+
+
 def cmd_audit_verify(config: CentralConfig, args: argparse.Namespace) -> int:
     store = _ready_store(config, args)
     count, broken = audit.verify(store.db)
@@ -313,6 +339,13 @@ def build_parser() -> argparse.ArgumentParser:
     cal.add_argument("--desde", help="AAAA-MM-DD (por defecto, hoy)")
     cal.add_argument("--dias", type=int, default=7, choices=range(1, 43), metavar="1-42")
     cal.set_defaults(run=cmd_roster_calendar)
+
+    masters = sub.add_parser("maestro", help="Enlace de los nodos maestros").add_subparsers(
+        dest="master_command", required=True)
+    link = masters.add_parser("enlazar", help="Crea (o reemplaza) el token de una unidad")
+    link.add_argument("--unidad")
+    link.set_defaults(run=cmd_master_link)
+    masters.add_parser("listar", help="Unidades y su enlace").set_defaults(run=cmd_master_list)
 
     trail = sub.add_parser("auditoria", help="Registro de cambios").add_subparsers(
         dest="audit_command", required=True)

@@ -130,6 +130,12 @@ MIGRATIONS: tuple[str, ...] = (
     CREATE TRIGGER audit_no_delete BEFORE DELETE ON audit
     BEGIN SELECT RAISE(ABORT, 'La auditoría solo admite agregar'); END;
     """,
+    # 2: cuenta de Keycloak de cada persona, para actuar desde la app (etapa 3)
+    """
+    ALTER TABLE staff ADD COLUMN username TEXT;
+    CREATE UNIQUE INDEX staff_username_active ON staff (username)
+        WHERE username IS NOT NULL AND active = 1;
+    """,
 )
 
 

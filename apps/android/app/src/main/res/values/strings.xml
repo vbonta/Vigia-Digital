@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vigía Digital</string>
+    <string name="alerts_title">Alertas</string>
+    <string name="no_alerts">Sin alertas activas</string>
+    <string name="permissions_title">Para que la alarma funcione</string>
+    <string name="allow_notifications">Permitir notificaciones</string>
+    <string name="allow_full_screen">Permitir alarma a pantalla completa</string>
+    <string name="allow_battery">Excluir del ahorro de batería</string>
+    <string name="take">TOMAR</string>
+    <string name="close_alert">Cerrar alerta…</string>
+    <string name="back">Volver</string>
+    <string name="how_did_it_end">¿Cómo terminó?</string>
+</resources>
