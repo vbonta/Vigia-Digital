@@ -53,6 +53,8 @@ class AlertService : Service() {
     private var connectionId = 0
     private var running = false
     private var refreshedAfterReject = false
+    /** El servidor aceptó el token de esta conexión: ya mandó el primer estado. */
+    private var accepted = false
     private var lastState: AppState? = null
     private val backoff = Backoff()
     private var wakeLock: PowerManager.WakeLock? = null
@@ -117,16 +119,16 @@ class AlertService : Service() {
 
     private fun open(token: String) {
         val id = ++connectionId
+        accepted = false
         val request = Request.Builder()
             .url(settings.webSocketUrl)
             .header("Authorization", "Bearer $token")
             .build()
         socket = client.newWebSocket(request, object : WebSocketListener() {
+            // Abrir el socket no basta: el servidor revisa el token después y puede cerrarlo.
+            // Recién con el primer estado la conexión cuenta como aceptada.
             override fun onOpen(webSocket: WebSocket, response: Response) = onMain(id) {
-                backoff.reset()
-                refreshedAfterReject = false
-                setConnection(Connection.CONNECTED, null)
-                scheduleRenewal()
+                setConnection(Connection.CONNECTING, "Verificando la sesión…")
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) = onMain(id) {
@@ -156,7 +158,11 @@ class AlertService : Service() {
                     refreshedAfterReject = true // un intento con un token recién renovado
                     connect()
                 } else {
-                    shutdown(Connection.SESSION_EXPIRED, "Tu sesión venció: vuelve a iniciar sesión")
+                    // Rechazada también con un token recién renovado: no se insiste.
+                    shutdown(
+                        Connection.SESSION_EXPIRED,
+                        "El servidor rechazó la sesión. Inicia sesión otra vez; si se repite, avisa a informática",
+                    )
                 }
             CloseCodes.FORBIDDEN -> shutdown(Connection.FORBIDDEN, reason.ifBlank { "Tu rol no recibe alertas" })
             else -> retryLater(reason)
@@ -195,6 +201,7 @@ class AlertService : Service() {
     private fun handle(message: ServerMessage) {
         when (message) {
             is ServerMessage.State -> {
+                if (!accepted) onAccepted()
                 val previous = lastState
                 lastState = message.state
                 AlertStore.update { it.copy(state = message.state) }
@@ -203,6 +210,14 @@ class AlertService : Service() {
             is ServerMessage.Reply -> AlertStore.reply(message)
             is ServerMessage.Unknown -> Unit
         }
+    }
+
+    private fun onAccepted() {
+        accepted = true
+        backoff.reset()
+        refreshedAfterReject = false
+        setConnection(Connection.CONNECTED, null)
+        scheduleRenewal()
     }
 
     private fun updateAlarm(previous: AppState?, current: AppState) {

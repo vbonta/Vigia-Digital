@@ -89,6 +89,24 @@ def test_comprobar_todo_en_orden(capsys, real_store):
     assert "Todo en orden" in capsys.readouterr().out
 
 
+def test_comprobar_avisa_si_la_app_no_esta_permitida(capsys, tmp_path, real_store):
+    old = tmp_path / "config.yaml"
+    text = EXAMPLE.read_text(encoding="utf-8")
+    assert "clients: [vigia-panel, vigia-app]" in text
+    old.write_text(text.replace("clients: [vigia-panel, vigia-app]", "clients: [vigia-panel]"),
+                   encoding="utf-8")
+    idp = FakeIdentityProvider()
+    assert cli.main(["--config", str(old), "comprobar"], store_factory=real_store,
+                    jwks_fetcher=lambda url: idp.jwks) == 0
+    out = capsys.readouterr().out
+    assert "Aviso: la app del celular (vigia-app) no está en oidc.clients" in out
+
+
+def test_comprobar_sin_aviso_con_el_ejemplo(capsys, real_store):
+    assert run("comprobar", store_factory=real_store) == 0
+    assert "Aviso" not in capsys.readouterr().out
+
+
 def test_migrar_y_estado(capsys, real_store):
     assert run("base", "migrar", store_factory=real_store) == 0
     assert "al día" in capsys.readouterr().out

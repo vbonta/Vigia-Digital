@@ -112,7 +112,9 @@ El dueño de cada alerta es el nodo maestro de su unidad: el servidor central so
 
 2. **Cliente `vigia-app` en Keycloak.** El reino ya creado no lo tiene: en la consola de Keycloak (http://localhost:8080, reino **vigia**) ve a *Clients → Import client*, elige el archivo `infra/dev/keycloak/client-vigia-app.json` y presiona *Save*. Los reinos nuevos ya lo traen.
 
-3. **La app.** Instalación y uso en `apps/android/README.md`.
+3. **La app en `config.yaml`.** En `oidc.clients` debe estar `vigia-app`: `clients: [vigia-panel, vigia-app]`. Una configuración copiada antes de esta etapa tiene solo `vigia-panel`; en ese caso el servidor avisa al arrancar y en `comprobar`, y rechaza a los celulares.
+
+4. **La app.** Instalación y uso en `apps/android/README.md`.
 
 Quién recibe y quién actúa: personal, jefatura y coordinación de la unidad reciben la alarma y pueden tomar y cerrar; calidad ve las alertas de todo el hospital, pero su celular no suena ni puede actuar; informática no las recibe. Cada acción desde la app queda en la auditoría del servidor central y en la del maestro (con origen «app»).
 

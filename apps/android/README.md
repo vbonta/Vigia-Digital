@@ -56,6 +56,7 @@ C:\platform-tools\adb reverse tcp:8100 tcp:8100
 | «No se pudo contactar a Keycloak» | Falta `adb reverse tcp:8080 tcp:8080`, o Keycloak no está corriendo |
 | Keycloak dice *Invalid parameter: redirect_uri* o *Client not found* | Falta importar el cliente `vigia-app` en Keycloak (ver `services/central/README.md`) |
 | «Sin conexión» en rojo | Falta `adb reverse tcp:8100 tcp:8100`, o el servidor central no está corriendo |
+| «El servidor rechazó la sesión» justo después de iniciar sesión | En `services/central/config.yaml` falta `vigia-app` en `oidc.clients` (el servidor central lo avisa al arrancar) |
 | «Sin permiso» | Tu rol no recibe alertas (informática) o tu cuenta no está en una unidad |
 | Al tomar: «El usuario … no está en el personal de esta unidad» | En el maestro falta vincular tu cuenta: `vigia-master personal usuario <id> victor` |
 | Al tomar: «La unidad no está conectada al servidor central» | El maestro no tiene el enlace configurado o está apagado |

@@ -83,6 +83,8 @@ Con PostgreSQL y Keycloak corriendo, el servidor central guarda la planilla en l
 
 Un reino creado antes de la etapa 3 no tiene el cliente `vigia-app`. Impórtalo una vez: consola de Keycloak → reino **vigia** → *Clients → Import client* → archivo `infra/dev/keycloak/client-vigia-app.json` → *Save*.
 
+En `services/central/config.yaml`, la línea de aplicaciones permitidas debe incluir la app: `clients: [vigia-panel, vigia-app]`.
+
 ## Detener
 
 ```powershell

@@ -21,8 +21,9 @@ oidc:
   issuer: http://localhost:8080/realms/vigia
   # Los tokens deben estar dirigidos a la API (lo agrega el mapper "audiencia-api").
   audience: vigia-api
-  # Aplicaciones que pueden llamar a la API. La app Android se suma en la etapa 3.
-  clients: [vigia-panel]
+  # Aplicaciones que pueden llamar a la API: el panel de gestión y la app Android.
+  # Sin vigia-app, los celulares se conectan y el servidor los rechaza.
+  clients: [vigia-panel, vigia-app]
   panel_client_id: vigia-panel
   # Solo si el servidor central no ve a Keycloak en la misma dirección que el navegador
   # (por ejemplo, si ambos corren dentro de Docker):

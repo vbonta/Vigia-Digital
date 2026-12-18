@@ -23,6 +23,8 @@ class OidcConfig(_Section):
                                min_length=1)
     """Aplicaciones que pueden llamar a la API (claim azp): el panel y la app Android."""
     panel_client_id: str = "vigia-panel"
+    app_client_id: str = "vigia-app"
+    """La app Android. Debe estar en clients para que los celulares puedan conectarse."""
     jwks_url: str | None = None
     """Por defecto, {issuer}/protocol/openid-connect/certs."""
     leeway_s: int = Field(default=30, ge=0, le=120)
@@ -35,6 +37,10 @@ class OidcConfig(_Section):
         if self.panel_client_id not in self.clients:
             raise ValueError("panel_client_id debe estar entre los clients permitidos")
         return self
+
+    @property
+    def app_allowed(self) -> bool:
+        return self.app_client_id in self.clients
 
     @property
     def certs_url(self) -> str:

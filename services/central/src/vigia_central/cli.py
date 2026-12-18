@@ -102,6 +102,10 @@ def _local(moment: datetime, config: CentralConfig) -> str:
 # --- Comandos -------------------------------------------------------------------------
 
 
+APP_NOT_ALLOWED = ("la app del celular (%s) no está en oidc.clients de config.yaml: "
+                   "los celulares se conectan y el servidor los rechaza")
+
+
 def cmd_serve(config: CentralConfig, args: argparse.Namespace) -> int:
     import uvicorn
 
@@ -114,9 +118,13 @@ def cmd_serve(config: CentralConfig, args: argparse.Namespace) -> int:
             "Keycloak no responde en %s (%s). El panel funcionará cuando responda.",
             config.oidc.certs_url, verifier.keys.last_error,
         )
+    if not config.oidc.app_allowed:
+        logging.getLogger(__name__).warning(APP_NOT_ALLOWED, config.oidc.app_client_id)
     print(f"Panel de gestión: {config.web.public_url}")
+    # Con celulares y maestros conectados, Ctrl+C no espera a que ellos cierren.
     uvicorn.run(create_app(config, verifier, store), host=config.web.host,
-                port=config.web.port, log_level="info", server_header=False)
+                port=config.web.port, log_level="info", server_header=False,
+                timeout_graceful_shutdown=3)
     return 0
 
 
@@ -126,6 +134,8 @@ def cmd_check(config: CentralConfig, args: argparse.Namespace) -> int:
     print(f"Emisor esperado:   {oidc.issuer}")
     print(f"Audiencia:         {oidc.audience}")
     print(f"Aplicaciones:      {', '.join(oidc.clients)}")
+    if not oidc.app_allowed:
+        print("  Aviso: " + APP_NOT_ALLOWED % oidc.app_client_id)
     print(f"Claves (JWKS):     {oidc.certs_url}")
     ok = True
     try:

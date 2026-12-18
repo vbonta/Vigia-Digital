@@ -27,6 +27,8 @@ class AlertActivity : AppCompatActivity() {
     private var unitId = ""
     private var alertId = ""
     private var pendingRef: String? = null
+    /** Resultado elegido al cerrar desde aquí, para distinguirlo de un cierre hecho por otra persona. */
+    private var closingOutcome: String? = null
     private var seen = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,7 +49,10 @@ class AlertActivity : AppCompatActivity() {
                     AlertStore.replies.collect { reply ->
                         if (reply.ref != null && reply.ref == pendingRef) {
                             pendingRef = null
-                            if (!reply.ok) toast(reply.error ?: "No se pudo")
+                            if (!reply.ok) {
+                                closingOutcome = null
+                                toast(reply.error ?: "No se pudo")
+                            }
                             render()
                         }
                     }
@@ -94,7 +99,7 @@ class AlertActivity : AppCompatActivity() {
         val found = ui.state?.find(unitId, alertId)
         if (found == null) {
             if (seen) {
-                toast("La alerta ya se cerró")
+                toast(closingOutcome?.let { "Alerta cerrada: $it" } ?: "La alerta ya se cerró")
                 finish()
             }
             binding.state.text = "Cargando…"
@@ -145,6 +150,7 @@ class AlertActivity : AppCompatActivity() {
                 val outcome = alert.outcomes[which].id
                 if (AlertStore.send(Protocol.close(ref, unitId, alertId, outcome))) {
                     pendingRef = ref
+                    closingOutcome = alert.outcomes[which].name
                     render()
                 } else {
                     toast("Sin conexión: no se pudo cerrar")

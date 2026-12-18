@@ -114,7 +114,8 @@ def cmd_serve(config: MasterConfig, args: argparse.Namespace) -> int:  # pragma:
         logging.warning("No hay personal registrado: nadie podrá tomar alertas. Agrega personas "
                         "con «vigia-master personal agregar».")
     uvicorn.run(create_app(master, start_mqtt=start_mqtt), host=config.web.host,
-                port=config.web.port, log_level="info", server_header=False)
+                port=config.web.port, log_level="info", server_header=False,
+                timeout_graceful_shutdown=3)
     return 0
 
 
