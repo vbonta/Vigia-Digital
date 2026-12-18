@@ -80,6 +80,7 @@ Las pruebas de la base del servidor central se saltan si no defines `VIGIA_TEST_
 | `tools/evaluar.py` | Mide los criterios sobre una carpeta de clips `*-fall-*` y `*-adl-*` y los compara con la línea base de la tesis (26 de 30 caídas, 7 de 40 falsas alarmas) |
 | `tools/barrido.py` | Prueba cientos de combinaciones de parámetros de `geometric-v2` sobre la caché, con validación cruzada para no sobreajustar |
 | `tools/simular_evento.py` | Simula un nodo por MQTT (latidos, caídas, riesgo inminente) para probar el maestro y la estación sin cámaras |
+| `tools/crear_firma_android.py` | Crea la clave fija con que GitHub Actions firma la app Android (ver `apps/android/README.md`) |
 
 ```powershell
 python tools/diagnostico_clip.py ruta/al/clip.mp4 --ver

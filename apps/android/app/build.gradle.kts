@@ -19,7 +19,27 @@ android {
         manifestPlaceholders["appAuthRedirectScheme"] = "cl.vigiadigital.app"
     }
 
+    // Clave de firma fija, para que cada APK nuevo se instale encima del anterior. En
+    // GitHub Actions viene de los secretos ANDROID_FIRMA_BASE64 y ANDROID_FIRMA_CLAVE (ver
+    // apps/android/README.md). Sin ella, Gradle usa una llave de depuración de un solo uso.
+    signingConfigs {
+        val archivo = System.getenv("VIGIA_FIRMA_ARCHIVO")?.trim()
+        val clave = System.getenv("VIGIA_FIRMA_CLAVE")?.trim()
+        if (!archivo.isNullOrEmpty() && !clave.isNullOrEmpty()) {
+            create("vigia") {
+                storeFile = file(archivo)
+                storeType = "pkcs12"
+                storePassword = clave
+                keyAlias = "vigia"
+                keyPassword = clave
+            }
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfigs.findByName("vigia")?.let { signingConfig = it }
+        }
         release {
             isMinifyEnabled = false
         }

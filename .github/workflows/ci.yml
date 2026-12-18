@@ -77,15 +77,32 @@ jobs:
         with:
           gradle-version: "8.11.1"
 
-      # La misma llave de depuración en cada compilación: así cada APK nuevo se instala
-      # encima del anterior sin desinstalar (ni perder la sesión).
-      - name: Llave de depuración
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
+      # Android instala un APK encima de otro solo si los firma la misma clave. Vive en los
+      # secretos ANDROID_FIRMA_BASE64 y ANDROID_FIRMA_CLAVE (tools/crear_firma_android.py).
+      # Sin ellos el APK sale igual, pero con una llave distinta en cada ejecución.
+      - name: Clave de firma
+        env:
+          FIRMA_BASE64: ${{ secrets.ANDROID_FIRMA_BASE64 }}
+          FIRMA_CLAVE: ${{ secrets.ANDROID_FIRMA_CLAVE }}
+        run: |
+          if [ -z "$FIRMA_BASE64" ] || [ -z "$FIRMA_CLAVE" ]; then
+            echo "::warning title=APK sin clave fija::Faltan los secretos ANDROID_FIRMA_BASE64 y ANDROID_FIRMA_CLAVE: este APK no se podrá instalar encima de uno anterior."
+            exit 0
+          fi
+          export FIRMA_CLAVE="$(printf '%s' "$FIRMA_CLAVE" | tr -d ' \r\n')"
+          printf '%s' "$FIRMA_BASE64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/firma.p12"
+          if ! keytool -list -v -storetype pkcs12 -keystore "$RUNNER_TEMP/firma.p12" \
+               -storepass:env FIRMA_CLAVE -alias vigia > "$RUNNER_TEMP/firma.txt" 2>&1; then
+            echo "::error title=Clave de firma::No se pudo abrir la clave con su contraseña: revisa los secretos ANDROID_FIRMA_BASE64 y ANDROID_FIRMA_CLAVE."
+            exit 1
+          fi
+          echo "VIGIA_FIRMA_ARCHIVO=$RUNNER_TEMP/firma.p12" >> "$GITHUB_ENV"
+          echo "Firma con la clave de la app. Huella del certificado:"
+          grep "SHA256:" "$RUNNER_TEMP/firma.txt"
 
       - name: Pruebas y APK
+        env:
+          VIGIA_FIRMA_CLAVE: ${{ secrets.ANDROID_FIRMA_CLAVE }}
         run: gradle --no-daemon -p apps/android testDebugUnitTest assembleDebug
 
       - uses: actions/upload-artifact@v4
