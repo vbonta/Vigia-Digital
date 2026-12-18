@@ -42,6 +42,19 @@ def can_see_clinical(principal: Principal, unit: str, hospital_units: list[str])
     return unit in principal.units and unit in hospital_units
 
 
+def can_see_roster(principal: Principal, unit: str, hospital_units: list[str]) -> bool:
+    """Planilla y quién está de turno: los mismos roles que ven las alertas (calidad la
+    necesita para analizar casos). Informática no la necesita para su trabajo."""
+    return can_see_clinical(principal, unit, hospital_units)
+
+
 def can_manage_roster(principal: Principal, unit: str) -> bool:
     """Planilla y turnos: jefatura o coordinación de esa misma unidad."""
     return bool(principal.roles & ROSTER_ROLES) and unit in principal.units
+
+
+def can_see_changes(principal: Principal, unit: str, hospital_units: list[str]) -> bool:
+    """Quién cambió qué en la planilla: quienes la manejan y calidad."""
+    if Role.QUALITY in principal.roles:
+        return unit in hospital_units
+    return can_manage_roster(principal, unit) and unit in hospital_units

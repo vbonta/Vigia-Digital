@@ -15,6 +15,10 @@ dependencies = [
     "starlette>=0.46,<2",
     "uvicorn[standard]>=0.30",
     "pyjwt[crypto]>=2.8",
+    # psycopg 3 con libpq incluida: en Windows no hay que instalar PostgreSQL.
+    "psycopg[binary]>=3.2",
+    # Base de zonas horarias para zoneinfo: Windows no trae una.
+    "tzdata>=2024.1",
 ]
 
 [project.optional-dependencies]
@@ -27,4 +31,4 @@ vigia-central = "vigia_central.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-vigia_central = ["static/*"]
+vigia_central = ["static/*", "migrations/*.sql"]

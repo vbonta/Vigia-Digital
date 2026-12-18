@@ -1,0 +1,67 @@
+# Planilla de demostración: cuarto turno con personal FICTICIO.
+#
+# Cárgala con:
+#   vigia-central --config services/central/config.yaml planilla cargar services/central/planilla-demo.yaml
+#
+# Cargarla de nuevo deja la planilla igual a este archivo: quien ya no aparece queda
+# inactivo (no se borra) y las ausencias y reemplazos ya registrados se conservan.
+
+unidad: salud-mental          # debe existir en units de config.yaml
+
+# Durante estos minutos después del cambio, el turno saliente sigue recibiendo alertas
+# junto con el entrante (entrega de turno).
+traslape_min: 15
+
+# Bajo este número de personas en un turno (contando a la jefatura), el panel avisa.
+minimo_por_turno: 3
+
+# Horas locales del hospital. Si el término es menor que el inicio, termina al día siguiente.
+turnos:
+  - codigo: L
+    nombre: Largo
+    inicio: "08:00"
+    termino: "20:00"
+  - codigo: N
+    nombre: Noche
+    inicio: "20:00"
+    termino: "08:00"
+
+# Cuarto turno: Largo, Noche, libre, libre. "desde" es el día en que un equipo con
+# desfase 0 hace el primer elemento de la secuencia.
+patrones:
+  - id: cuarto-turno
+    nombre: Cuarto turno
+    secuencia: [L, N, "-", "-"]
+    desde: 2026-12-01
+
+equipos:
+  - { id: a, nombre: Equipo A, patron: cuarto-turno, desfase: 0 }
+  - { id: b, nombre: Equipo B, patron: cuarto-turno, desfase: 1 }
+  - { id: c, nombre: Equipo C, patron: cuarto-turno, desfase: 2 }
+  - { id: d, nombre: Equipo D, patron: cuarto-turno, desfase: 3 }
+
+# rol: jefatura (jefatura de turno, a quien se escala) o personal.
+# usuario: la cuenta de Keycloak de la persona, si tiene una (opcional).
+personal:
+  - { codigo: ana-torres,     nombre: Ana Torres,     rol: jefatura, equipo: a }
+  - { codigo: bruno-diaz,     nombre: Bruno Díaz,     rol: personal, equipo: a }
+  - { codigo: carla-munoz,    nombre: Carla Muñoz,    rol: personal, equipo: a }
+  - { codigo: diego-rojas,    nombre: Diego Rojas,    rol: personal, equipo: a }
+
+  - { codigo: elena-soto,     nombre: Elena Soto,     rol: jefatura, equipo: b }
+  - { codigo: felipe-vera,    nombre: Felipe Vera,    rol: personal, equipo: b }
+  - { codigo: gloria-pinto,   nombre: Gloria Pinto,   rol: personal, equipo: b }
+  - { codigo: hugo-lagos,     nombre: Hugo Lagos,     rol: personal, equipo: b }
+
+  - { codigo: ines-fuentes,   nombre: Inés Fuentes,   rol: jefatura, equipo: c }
+  - { codigo: jorge-reyes,    nombre: Jorge Reyes,    rol: personal, equipo: c }
+  - { codigo: karen-silva,    nombre: Karen Silva,    rol: personal, equipo: c }
+  - { codigo: luis-castro,    nombre: Luis Castro,    rol: personal, equipo: c }
+
+  - { codigo: marta-vidal,    nombre: Marta Vidal,    rol: jefatura, equipo: d }
+  - { codigo: nicolas-paz,    nombre: Nicolás Paz,    rol: personal, equipo: d }
+  - { codigo: olga-rios,      nombre: Olga Ríos,      rol: personal, equipo: d }
+  - { codigo: pablo-mena,     nombre: Pablo Mena,     rol: personal, equipo: d }
+
+  # Sin equipo: entra a la planilla solo como reemplazo.
+  - { codigo: rosa-campos,    nombre: Rosa Campos,    rol: personal }

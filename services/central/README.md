@@ -1,6 +1,6 @@
 # Servidor central
 
-Uno por hospital. Verifica las identidades que entrega Keycloak, conoce las unidades del hospital y sirve el **panel de gestión** (jefaturas, coordinación, calidad e informática). En las siguientes partes de la etapa 2 guardará la planilla en PostgreSQL, activará los turnos automáticamente y concentrará la auditoría.
+Uno por hospital. Verifica las identidades que entrega Keycloak, guarda la **planilla de turnos** en PostgreSQL, sabe en todo momento **quién está de turno** en cada unidad (sin que nadie marque nada) y sirve el **panel de gestión** para jefaturas, coordinación, calidad e informática. Cada cambio queda en una auditoría encadenada.
 
 Las unidades no dependen de él: si el servidor central se cae, los nodos, el maestro y la estación de enfermería siguen detectando y alertando.
 
@@ -19,56 +19,128 @@ Las unidades no dependen de él: si el servidor central se cae, los nodos, el ma
 
 ### Quién ve qué
 
-| Rol | Unidades | Datos clínicos |
-| --- | --- | --- |
-| personal | las suyas | sí, de sus unidades |
-| jefatura | las suyas | sí; además maneja la planilla y los turnos |
-| coordinacion | las suyas | sí; además maneja la planilla y los turnos |
-| calidad | todo el hospital | sí, para el análisis de casos y los planes de mejora |
-| informatica | todo el hospital | **no**: solo equipos, cámaras, nodos y estaciones |
+| Rol | Unidades | Planilla y turno actual | Ausencias y reemplazos | Datos clínicos |
+| --- | --- | --- | --- | --- |
+| personal | las suyas | ve | no | sí, de sus unidades |
+| jefatura | las suyas | ve | marca y quita | sí |
+| coordinacion | las suyas | ve | marca y quita | sí |
+| calidad | todo el hospital | ve, con el historial de cambios | no | sí, para analizar casos |
+| informatica | todo el hospital | **no** | no | **no**: solo equipos, cámaras, nodos y estaciones |
 
 Las unidades de una persona son sus grupos `/unidades/<id>` en Keycloak. Un rol de unidad sin unidad asignada no ve nada.
 
+## Planilla y turnos automáticos
+
+La planilla guarda **reglas**, no un calendario: los tipos de turno (Largo 08:00–20:00, Noche 20:00–08:00), el patrón de rotación (cuarto turno: Largo, Noche, libre, libre), los equipos con su desfase y el personal de cada equipo. Sobre eso, la jefatura marca **ausencias** y **reemplazos**. Quién está de turno se calcula al momento, así que cualquier cambio vale de inmediato.
+
+| Regla | Cómo funciona |
+| --- | --- |
+| Hora | Los turnos se definen en la hora local del hospital (`timezone` en `config.yaml`). Una noche que cruza el cambio de hora de Chile dura 11 o 13 horas y termina igual a las 08:00 |
+| Entrega de turno | Durante `traslape_min` minutos después del término, el turno saliente sigue recibiendo alertas junto con el entrante |
+| Jefatura de turno | Quien tiene el rol `jefatura` en el turno en curso; en la entrega, primero la entrante y luego la saliente |
+| Ausencias | Quitan a la persona de sus turnos en esas fechas. Solo se guarda el tipo (licencia, feriado legal, permiso, capacitación, otro) y las fechas: nunca diagnósticos |
+| Reemplazos | Suman a una persona a un turno puntual, como personal o como jefatura |
+| Avisos de cobertura | Para los próximos 14 días: turnos sin jefatura, con menos personas que `minimo_por_turno` u horas sin ningún turno |
+| Personal que sale | Queda inactivo, no se borra: su historia sigue en la auditoría |
+
+Mientras el panel no tenga formularios para armar la planilla, la coordinación la escribe en un archivo YAML (ver `planilla-demo.yaml`) y la carga con la línea de comandos. Cargarla de nuevo deja la planilla igual al archivo, sin tocar las ausencias ni los reemplazos.
+
 ## Ponerlo en marcha (Windows, PowerShell)
 
-Requisitos: Keycloak corriendo (ver `infra/dev/README.md`) y una cuenta del reino **vigia** con rol y unidad.
+Requisitos: PostgreSQL y Keycloak corriendo (ver `infra/dev/README.md`) y una cuenta del reino **vigia** con rol y unidad.
 
 ```powershell
 cd C:\Users\Victor\Proyectos\Vigia-Digital
 .\.venv\Scripts\Activate.ps1
 pip install -e "services/central[dev]"
 copy services\central\config.example.yaml services\central\config.yaml
+```
 
-# Revisa que el servidor central pueda leer las claves de Keycloak
+### Base de datos
+
+La clave de la base nunca va en `config.yaml`: se lee de la variable de entorno `CENTRAL_DB_PASSWORD`. En cada PowerShell nueva, cárgala desde `infra\dev\.env`:
+
+```powershell
+$env:CENTRAL_DB_PASSWORD = (Get-Content infra\dev\.env | Select-String CENTRAL_DB_PASSWORD) -replace ".*=", ""
+```
+
+La primera vez, y cada vez que una actualización traiga cambios en las tablas, crea o actualiza el esquema:
+
+```powershell
+vigia-central --config services/central/config.yaml base migrar
+```
+
+El servidor no arranca si falta una migración: así nunca corre contra tablas viejas.
+
+### Planilla de demostración
+
+```powershell
+vigia-central --config services/central/config.yaml planilla cargar services/central/planilla-demo.yaml
+vigia-central --config services/central/config.yaml planilla turno
+vigia-central --config services/central/config.yaml planilla turno --en "2026-12-18 03:00"
+vigia-central --config services/central/config.yaml planilla calendario --dias 7
+```
+
+### Servidor y panel
+
+```powershell
 vigia-central --config services/central/config.yaml comprobar
-
-# Inicia la API y el panel de gestión
 vigia-central --config services/central/config.yaml servir
 ```
 
-Abre http://localhost:8100 y presiona **Iniciar sesión**. Keycloak pide tu clave y el código del celular, y te devuelve al panel, que muestra tu cuenta, tus roles y las unidades que puedes ver.
+Abre http://localhost:8100 y presiona **Iniciar sesión**. El panel tiene cinco pestañas:
+
+| Pestaña | Qué muestra |
+| --- | --- |
+| Turno actual | Quién está de turno, la entrega de turno y el próximo cambio. **Se actualiza sola** justo después de cada cambio y al menos una vez por minuto. Permite ver otro momento (por ejemplo, la madrugada de una caída) |
+| Calendario | Una semana de turnos con avisos. Al elegir un turno: marcar a alguien ausente ese día, agregar o quitar reemplazos y quitar ausencias |
+| Ausencias | Ausencias desde hoy y el formulario para marcar una de varios días |
+| Cambios | Quién cambió qué en la planilla (jefatura, coordinación y calidad) |
+| Mi cuenta | Usuario, roles, unidades y sesión |
+
+### Auditoría
+
+```powershell
+vigia-central --config services/central/config.yaml auditoria verificar
+vigia-central --config services/central/config.yaml auditoria ver --limite 20
+```
+
+Cada cambio guarda quién lo hizo (`keycloak:<usuario>` desde el panel, `cli:<usuario de Windows>` desde aquí), cuándo y qué cambió, en la misma transacción que el cambio. La base rechaza modificar o borrar la auditoría, y la cadena de hashes delata cualquier edición hecha saltándose esa protección.
 
 ## API
 
 | Método y ruta | Acceso | Respuesta |
 | --- | --- | --- |
 | `GET /api/configuracion` | público | Lo que el panel necesita para iniciar sesión (sin secretos) |
-| `GET /api/salud` | público | `200` si hay claves de Keycloak, `503` si no |
-| `GET /api/yo` | con sesión | Usuario, nombre, correo, roles, unidades, unidades visibles |
+| `GET /api/salud` | público | `200` si Keycloak y la base responden, `503` si no |
+| `GET /api/yo` | con sesión | Usuario, roles, unidades y qué puede ver o cambiar en cada una |
 | `GET /api/unidades` | con sesión | Unidades que esta persona puede ver |
-| `GET /api/unidades/{id}` | con sesión y acceso a la unidad | La unidad, o `403` (también si no existe, para no revelar cuáles hay) |
+| `GET /api/unidades/{id}` | acceso a la unidad | La unidad |
+| `GET /api/unidades/{id}/turno?en=` | ver planilla | Quién está de turno ahora (o en otro momento), la entrega y el próximo cambio |
+| `GET /api/unidades/{id}/calendario?desde=&dias=` | ver planilla | Los turnos de esos días (máximo 42) con su gente, ausentes y avisos |
+| `GET /api/unidades/{id}/cobertura?dias=` | ver planilla | Avisos de los próximos días |
+| `GET /api/unidades/{id}/personal` | ver planilla | Personal activo de la unidad |
+| `GET /api/unidades/{id}/ausencias?desde=&hasta=` | ver planilla | Ausencias en esas fechas |
+| `POST /api/unidades/{id}/ausencias` | gestionar | `{persona, tipo, desde, hasta}` → `201`; `409` si se traslapa |
+| `DELETE /api/unidades/{id}/ausencias/{aus}` | gestionar | Quita la ausencia |
+| `POST /api/unidades/{id}/reemplazos` | gestionar | `{persona, dia, turno, rol}` → `201`; `409` si está ausente o ya está |
+| `DELETE /api/unidades/{id}/reemplazos/{rem}` | gestionar | Quita el reemplazo |
+| `GET /api/unidades/{id}/cambios` | jefatura, coordinación o calidad | Últimos 30 cambios de la planilla |
 
-Para probarla a mano con un token del panel: en el navegador, F12 → Red → cualquier llamada a `/api/yo` → cabecera `Authorization`.
+Las horas viajan en UTC (ISO 8601) y el panel las muestra en la hora del hospital, aunque el computador esté en otra zona. Una unidad que no existe responde igual que una sin permiso (`403`), para no revelar cuáles hay.
 
 ## Si algo falla
 
 | Síntoma | Causa probable |
 | --- | --- |
-| `comprobar` dice que no pudo leer el JWKS | Keycloak no está corriendo: `docker compose -f infra/dev/docker-compose.yml ps` |
+| `Falta la variable de entorno CENTRAL_DB_PASSWORD` | Abriste otra PowerShell: vuelve a cargar la clave (ver «Base de datos») |
+| `No se pudo usar la base vigia_central` | PostgreSQL no está corriendo (`docker compose -f infra/dev/docker-compose.yml ps`) o la clave no es la de `infra\dev\.env` |
+| `Faltan migraciones de la base` | Ejecuta `base migrar` |
+| `comprobar` dice que no pudo leer el JWKS | Keycloak no está corriendo |
 | Keycloak dice *Invalid parameter: redirect_uri* | `web.public_url` no está entre las direcciones del cliente `vigia-panel` (por defecto, `http://localhost:8100/*`) |
 | «Tu sesión no es válida» apenas entras | El emisor no calza: abre Keycloak con la misma dirección que `oidc.issuer` (`localhost`, no `127.0.0.1`) |
-| «Tu cuenta no tiene un rol asignado» | Asigna un rol del reino en Keycloak (*Role mapping*) y vuelve a entrar |
-| «Ninguna» en unidades que puedes ver | La cuenta no está en un grupo `/unidades/<id>`, o el `id` no está en `units` de `config.yaml` |
+| Solo aparece «Mi cuenta» | Tu rol no ve la planilla (informática) o tu cuenta no está en un grupo `/unidades/<id>` que exista en `units` |
+| «Esta unidad aún no tiene planilla» | Carga una con `planilla cargar` |
 
 ## Pruebas
 
@@ -77,4 +149,13 @@ pytest services/central/tests
 node --test "services/central/tests/js/*.test.mjs"
 ```
 
-Las pruebas de Python generan sus propias claves y firman tokens con la misma forma que los de Keycloak: expirados, de otro reino, de otra audiencia, alterados, sin firma, firmados con HS256 usando la clave pública, con claves rotadas y con Keycloak caído.
+Las pruebas de la base corren contra un PostgreSQL de verdad, cada una en un esquema propio que se borra al terminar. Sin la variable `VIGIA_TEST_DATABASE`, se saltan (aparecen como `skipped`). Para correrlas con la base de desarrollo:
+
+```powershell
+$env:VIGIA_TEST_DATABASE = "host=127.0.0.1 dbname=vigia_central user=vigia_central password=$env:CENTRAL_DB_PASSWORD"
+pytest services/central/tests
+```
+
+La integración continua de GitHub las corre siempre, con su propio PostgreSQL 17.
+
+Qué cubren: tokens alterados, vencidos, de otro reino, sin firma o con algoritmos cambiados; rotación de claves y Keycloak caído; el cuarto turno, la entrega, los cambios de hora de Chile, ausencias, reemplazos y avisos; la planilla en la base con sus restricciones (ausencias traslapadas, turnos con reemplazos, auditoría inmutable); y la API con cada rol.

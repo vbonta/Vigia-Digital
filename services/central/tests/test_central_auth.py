@@ -278,7 +278,9 @@ def test_configuracion_de_ejemplo_es_valida():
     from vigia_central.config import load_config
 
     example = Path(__file__).parents[1] / "config.example.yaml"
-    config = load_config(example)
+    config = load_config(example, environ={"CENTRAL_DB_PASSWORD": "clave-de-prueba"})
+    assert config.database.password == "clave-de-prueba"
+    assert config.tz.key == "America/Santiago"
     assert config.oidc.issuer == ISSUER
     assert config.oidc.certs_url == f"{ISSUER}/protocol/openid-connect/certs"
     assert config.unit_name("salud-mental") == "Salud Mental Adultos"
@@ -303,3 +305,18 @@ def test_el_panel_debe_ser_una_aplicacion_permitida():
 def test_campos_desconocidos_se_rechazan():
     with pytest.raises(ValidationError):
         make_config(oidc={"isuer": ISSUER})  # error de tipeo
+
+
+def test_la_clave_de_la_base_sale_del_entorno():
+    from pathlib import Path
+
+    from vigia_central.config import load_config
+
+    example = Path(__file__).parents[1] / "config.example.yaml"
+    with pytest.raises(ValueError, match="CENTRAL_DB_PASSWORD"):
+        load_config(example, environ={})
+
+
+def test_zona_horaria_desconocida():
+    with pytest.raises(ValidationError, match="Zona horaria"):
+        make_config(timezone="America/Atlantida")

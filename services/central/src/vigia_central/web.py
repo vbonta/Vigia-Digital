@@ -15,7 +15,9 @@ El motivo exacto de un rechazo va a los registros, nunca al cliente.
 import logging
 import mimetypes
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit
 
 from starlette.applications import Starlette
@@ -27,9 +29,18 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from vigia_central import __version__
-from vigia_central.access import can_see_unit, visible_units
+from vigia_central.access import (
+    can_manage_roster,
+    can_see_changes,
+    can_see_roster,
+    can_see_unit,
+    visible_units,
+)
 from vigia_central.auth import ROLE_LABELS, InvalidToken, KeysUnavailable, Principal, TokenVerifier
 from vigia_central.config import CentralConfig
+
+if TYPE_CHECKING:
+    from vigia_central.store import RosterStore
 
 log = logging.getLogger(__name__)
 
@@ -159,6 +170,7 @@ async def public_config(request: Request) -> JSONResponse:
             "account_url": f"{issuer}/account",
             "redirect_uri": config.web.public_url.rstrip("/") + "/",
             "idle_logout_min": config.web.idle_logout_min,
+            "zona_horaria": config.timezone,
             "version": __version__,
         },
         headers=NO_STORE,
@@ -168,11 +180,22 @@ async def public_config(request: Request) -> JSONResponse:
 async def health(request: Request) -> JSONResponse:
     verifier: TokenVerifier = request.app.state.verifier
     keys_ok = await run_in_threadpool(verifier.keys.ensure_loaded)
-    body = {"estado": "ok" if keys_ok else "degradado",
-            "identidad": "ok" if keys_ok else "sin claves"}
-    if not keys_ok and verifier.keys.last_error:
-        body["detalle"] = "No se pudo contactar a Keycloak"
-    return JSONResponse(body, status_code=200 if keys_ok else 503, headers=NO_STORE)
+    db_ok = await run_in_threadpool(_database_ok, request.app.state.store)
+    ok = keys_ok and db_ok
+    body = {"estado": "ok" if ok else "degradado",
+            "identidad": "ok" if keys_ok else "sin claves",
+            "base": "ok" if db_ok else "sin conexión"}
+    return JSONResponse(body, status_code=200 if ok else 503, headers=NO_STORE)
+
+
+def _database_ok(store: "RosterStore") -> bool:
+    try:
+        with store.db.transaction() as conn:
+            conn.execute("SELECT 1 AS ok").fetchone()
+        return True
+    except Exception:  # noqa: BLE001 - cualquier falla de la base cuenta como caída
+        log.warning("La base de datos no responde", exc_info=True)
+        return False
 
 
 def _unit_view(config: CentralConfig, unit_id: str) -> dict[str, str]:
@@ -204,6 +227,11 @@ async def me(request: Request, principal: Principal) -> JSONResponse:
             "hospital": config.hospital_name,
             "aplicacion": principal.client,
             "sesion_vence": principal.expires_at,
+            "ve_planilla": [
+                u for u in hospital_units if can_see_roster(principal, u, hospital_units)],
+            "gestiona_planilla": [u for u in hospital_units if can_manage_roster(principal, u)],
+            "ve_cambios": [
+                u for u in hospital_units if can_see_changes(principal, u, hospital_units)],
         },
         headers=NO_STORE,
     )
@@ -237,7 +265,14 @@ async def api_not_found(request: Request) -> JSONResponse:
     return _error(404, "No existe")
 
 
-def create_app(config: CentralConfig, verifier: TokenVerifier) -> Starlette:
+def create_app(
+    config: CentralConfig,
+    verifier: TokenVerifier,
+    store: "RosterStore",
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> Starlette:
+    from vigia_central.web_roster import routes as roster_routes
+
     app = Starlette(
         routes=[
             Route("/", index),
@@ -246,11 +281,14 @@ def create_app(config: CentralConfig, verifier: TokenVerifier) -> Starlette:
             Route("/api/yo", me),
             Route("/api/unidades", units),
             Route("/api/unidades/{unit_id}", unit_detail),
+            *roster_routes(),
             Route("/api/{rest:path}", api_not_found),
             Mount("/static", RevalidatedStaticFiles(directory=STATIC_DIR), name="static"),
         ],
     )
     app.state.config = config
     app.state.verifier = verifier
+    app.state.store = store
+    app.state.clock = clock
     app.add_middleware(SecurityHeaders, identity_origin=origin_of(config.oidc.issuer))
     return app

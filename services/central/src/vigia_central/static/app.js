@@ -2,6 +2,7 @@
 // Todo el texto que viene del servidor se pone con textContent, nunca como HTML.
 
 import * as oidc from "./oidc.js";
+import { bindRosterControls, startRoster, stopRoster } from "./turnos.js";
 
 const AUTO_KEY = "vigia.gestion.activa"; // "ya inició sesión en esta pestaña": no es un token
 const RETRY_MS = 15_000;
@@ -136,6 +137,7 @@ async function refreshNow() {
 }
 
 function forget() {
+  stopRoster();
   clearTimeout(session.refreshTimer);
   clearInterval(session.idleTimer);
   Object.assign(session, { access: null, refresh: null, idToken: null, expiresAt: 0 });
@@ -189,12 +191,18 @@ class ApiError extends Error {
   }
 }
 
-async function api(path, retried = false) {
-  const response = await fetch(path, {
+async function api(path, options = {}, retried = false) {
+  const init = {
+    method: options.method ?? "GET",
     headers: { Authorization: `Bearer ${session.access}` },
     cache: "no-store",
-  });
-  if (response.status === 401 && !retried && (await refreshNow())) return api(path, true);
+  };
+  if (options.body !== undefined) {
+    init.headers["Content-Type"] = "application/json";
+    init.body = JSON.stringify(options.body);
+  }
+  const response = await fetch(path, init);
+  if (response.status === 401 && !retried && (await refreshNow())) return api(path, options, true);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new ApiError(response.status, data.error ?? `Error ${response.status}`);
   return data;
@@ -207,6 +215,7 @@ async function enterPanel() {
     renderTokenTimes(false);
     show("panel");
     watchIdle();
+    await startRoster({ api, cfg: session.cfg, me });
   } catch (error) {
     if (!session.access) return; // la sesión ya terminó y se mostró el motivo
     forget();
@@ -247,6 +256,7 @@ async function main() {
   $("login").addEventListener("click", startLogin);
   $("logout").addEventListener("click", () => logout("manual"));
   $("stay").addEventListener("click", touch);
+  bindRosterControls();
 
   try {
     const response = await fetch("/api/configuracion", { cache: "no-store" });

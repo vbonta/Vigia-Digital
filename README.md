@@ -13,7 +13,7 @@ vigia-digital/
 ├── services/
 │   ├── node/                Nodo de detección: cámaras → detector → criterio → eventos
 │   ├── master/              Nodo maestro: alertas, panel de la estación, PIN y baliza
-│   └── central/             Servidor central: identidad (Keycloak), roles, unidades y panel de gestión
+│   └── central/             Servidor central: identidad (Keycloak), planilla y turnos, auditoría y panel de gestión
 ├── apps/
 │   ├── panel/               (el panel de gestión lo sirve services/central)
 │   └── android/             App Android en Kotlin (etapa 3)
@@ -66,8 +66,10 @@ pip install -e "libs/vigia-common[dev]"
 pytest
 ruff check .
 node --test "services/master/tests/js/*.test.mjs"    # lógica de la estación (requiere Node 22)
-node --test "services/central/tests/js/*.test.mjs"   # inicio de sesión del panel de gestión
+node --test "services/central/tests/js/*.test.mjs"   # panel de gestión
 ```
+
+Las pruebas de la base del servidor central se saltan si no defines `VIGIA_TEST_DATABASE` (ver «Pruebas» en `services/central/README.md`).
 
 ## Herramientas
 

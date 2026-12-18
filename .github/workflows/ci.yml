@@ -11,6 +11,22 @@ permissions:
 jobs:
   python:
     runs-on: ubuntu-latest
+    services:
+      # Las pruebas de la base del servidor central corren contra un PostgreSQL real.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: vigia_central
+          POSTGRES_PASSWORD: solo-para-ci
+          POSTGRES_DB: vigia_central
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vigia_central"
+          --health-interval 5s
+          --health-retries 20
+    env:
+      VIGIA_TEST_DATABASE: "host=localhost port=5432 dbname=vigia_central user=vigia_central password=solo-para-ci"
     steps:
       - uses: actions/checkout@v4
 

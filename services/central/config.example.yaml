@@ -1,9 +1,20 @@
 # Configuración del servidor central. Copia este archivo como config.yaml.
-# Este archivo no lleva secretos: el panel es un cliente público y la API solo necesita
-# las claves PÚBLICAS de Keycloak, que descarga sola.
+# Este archivo no lleva secretos: la clave de la base se toma de una variable de entorno,
+# el panel es un cliente público y la API solo necesita las claves PÚBLICAS de Keycloak.
 
 hospital_id: hospital-demo
 hospital_name: Hospital de demostración
+# Los turnos se definen en la hora local del hospital (con su horario de verano).
+timezone: America/Santiago
+
+# Base PostgreSQL del servidor central (en desarrollo, la de infra/dev).
+database:
+  host: 127.0.0.1
+  port: 5432
+  name: vigia_central
+  user: vigia_central
+  # Se lee de la variable de entorno CENTRAL_DB_PASSWORD (ver services/central/README.md).
+  password: ${CENTRAL_DB_PASSWORD}
 
 oidc:
   # La dirección del reino tal como la ve el navegador. Debe calzar con el claim iss.

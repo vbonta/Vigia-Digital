@@ -1,7 +1,17 @@
 import pytest
-from central_support import ISSUER, FakeClock, FakeIdentityProvider, make_config, make_verifier
+from central_support import (
+    ISSUER,
+    FakeClock,
+    FakeConnection,
+    FakeIdentityProvider,
+    make_config,
+    make_verifier,
+)
+from roster_support import SANTIAGO
 from starlette.testclient import TestClient
 
+from vigia_central.db import Database
+from vigia_central.store import RosterStore
 from vigia_central.web import create_app
 
 
@@ -16,8 +26,14 @@ def clock() -> FakeClock:
 
 
 @pytest.fixture
-def client(idp, clock):
-    app = create_app(make_config(), make_verifier(idp, clock))
+def db_state():
+    return {"fail": False}
+
+
+@pytest.fixture
+def client(idp, clock, db_state):
+    store = RosterStore(Database(lambda: FakeConnection(db_state["fail"])), SANTIAGO)
+    app = create_app(make_config(), make_verifier(idp, clock), store)
     with TestClient(app, base_url="http://localhost:8100") as test_client:
         yield test_client
 
@@ -36,6 +52,9 @@ def test_yo_con_token_valido(client, idp):
     assert body["unidades"] == [{"id": "salud-mental", "nombre": "Salud Mental Adultos"}]
     assert body["unidades_visibles"] == body["unidades"]
     assert body["hospital"] == "Hospital de demostración"
+    assert body["ve_planilla"] == ["salud-mental"]
+    assert body["gestiona_planilla"] == ["salud-mental"]
+    assert body["ve_cambios"] == ["salud-mental"]
     assert response.headers["cache-control"] == "no-store"
 
 
@@ -85,7 +104,14 @@ def test_keycloak_caido_503(client, idp):
 def test_salud(client):
     response = client.get("/api/salud")
     assert response.status_code == 200
-    assert response.json() == {"estado": "ok", "identidad": "ok"}
+    assert response.json() == {"estado": "ok", "identidad": "ok", "base": "ok"}
+
+
+def test_salud_sin_base(client, db_state):
+    db_state["fail"] = True
+    response = client.get("/api/salud")
+    assert response.status_code == 503
+    assert response.json()["base"] == "sin conexión"
 
 
 def test_configuracion_publica(client):
@@ -97,6 +123,7 @@ def test_configuracion_publica(client):
     assert body["end_session_endpoint"] == f"{ISSUER}/protocol/openid-connect/logout"
     assert body["redirect_uri"] == "http://localhost:8100/"
     assert body["idle_logout_min"] == 15
+    assert body["zona_horaria"] == "America/Santiago"
     assert "secret" not in str(body).lower()
 
 

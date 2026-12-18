@@ -101,10 +101,35 @@ def make_verifier(idp: FakeIdentityProvider, clock: FakeClock | None = None) -> 
     return TokenVerifier(issuer=ISSUER, audience=AUDIENCE, clients=[PANEL], keys=cache)
 
 
+class _OkCursor:
+    def fetchone(self) -> dict[str, Any]:
+        return {"ok": 1}
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return [{"ok": 1}]
+
+
+class FakeConnection:
+    """Una base que responde a todo con una fila: para las pruebas que no la usan."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+
+    def execute(self, query: str, params: Any = None) -> _OkCursor:
+        if self.fail:
+            raise ConnectionRefusedError("PostgreSQL no responde")
+        return _OkCursor()
+
+    def commit(self) -> None: ...
+    def rollback(self) -> None: ...
+    def close(self) -> None: ...
+
+
 def make_config(**overrides: Any) -> CentralConfig:
     raw: dict[str, Any] = {
         "hospital_id": "hospital-demo",
         "hospital_name": "Hospital de demostración",
+        "database": {"password": "no-se-usa"},
         "units": [
             {"id": "salud-mental", "name": "Salud Mental Adultos"},
             {"id": "psiquiatria-infantil", "name": "Psiquiatría Infanto-juvenil"},

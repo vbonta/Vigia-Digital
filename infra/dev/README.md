@@ -75,9 +75,9 @@ Cierra sesión y vuelve a entrar: ahora te pide la clave **y** el código del ce
 
 Para ver la protección contra fuerza bruta, equivócate de clave 5 veces seguidas: la cuenta queda bloqueada un minuto.
 
-## 6. Panel de gestión
+## 6. Servidor central y panel de gestión
 
-Con Keycloak corriendo, el servidor central sirve el panel de gestión en http://localhost:8100 y verifica los tokens de Keycloak en su API. Puesta en marcha: `services/central/README.md`.
+Con PostgreSQL y Keycloak corriendo, el servidor central guarda la planilla en la base `vigia_central`, verifica los tokens de Keycloak y sirve el panel de gestión en http://localhost:8100. Puesta en marcha: `services/central/README.md`.
 
 ## Detener
 
