@@ -263,12 +263,23 @@ def test_aviso_de_horas_sin_turno():
     assert gaps and gaps[0].starts_at == local(2026, 12, 17, 20)
 
 
-def test_el_turno_en_curso_no_genera_avisos():
+def test_el_turno_en_curso_tambien_genera_avisos():
     roster = demo_roster()
     lead_d = next(s for s in roster.staff if s.team_id == "d" and s.role == ShiftRole.LEAD)
     absent = Absence("x", lead_d.id, "permiso", date(2026, 12, 17), date(2026, 12, 17))
     # El 17 el equipo D hace Noche sin su jefatura; a las 21:00 esa noche ya empezó.
     warnings = coverage(replace(roster, absences=(absent,)), local(2026, 12, 17, 21))
+    running = [w for w in warnings if w.shift_key == "2026-12-17/N"]
+    assert [w.kind for w in running] == ["sin-jefatura"]
+    assert running[0].message == "Noche del 17-12 (en curso): sin jefatura de turno"
+
+
+def test_un_turno_ya_terminado_no_genera_avisos():
+    roster = demo_roster()
+    lead_d = next(s for s in roster.staff if s.team_id == "d" and s.role == ShiftRole.LEAD)
+    absent = Absence("x", lead_d.id, "permiso", date(2026, 12, 17), date(2026, 12, 17))
+    # La Noche del 17 termina el 18 a las 08:00; a las 09:00 ya no se avisa.
+    warnings = coverage(replace(roster, absences=(absent,)), local(2026, 12, 18, 9))
     assert all(w.shift_key != "2026-12-17/N" for w in warnings)
 
 

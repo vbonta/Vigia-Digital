@@ -12,6 +12,7 @@ import {
   alarmLevel,
   clockOffset,
   coverageSummary,
+  dayTag,
   formatClock,
   formatElapsed,
   isOverdue,
@@ -336,9 +337,15 @@ function renderRooms(state) {
   $("rooms").replaceChildren(...tiles);
 }
 
+function whenDay(iso) {
+  const tag = dayTag(iso, Date.now() + app.offset);
+  return tag ? [h("small", {}, tag)] : [];
+}
+
 function closedItem(alert) {
   return h("li", {},
-    h("time", { class: "when num", datetime: alert.closed_at }, formatClock(alert.closed_at)),
+    h("time", { class: "when num", datetime: alert.closed_at }, formatClock(alert.closed_at),
+      ...whenDay(alert.closed_at)),
     h("span", { class: "what" }, `${alert.type_label}, ${alert.room_name}`),
     h("span", { class: "how" }, `${alert.outcome_label}. Cerró ${alert.closed_by_name}.`));
 }

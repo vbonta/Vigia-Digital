@@ -334,7 +334,11 @@ def on_duty(roster: UnitRoster, at: datetime) -> OnDuty:
 
 
 def coverage(roster: UnitRoster, start: datetime, days_ahead: int = 14) -> list[CoverageWarning]:
-    """Problemas de los turnos que empiezan desde `start` en los próximos días."""
+    """Problemas de los turnos desde `start` en los próximos días, incluido el turno en curso.
+
+    El turno en curso también cuenta: si a esta hora no hay jefatura, el aviso tiene que
+    aparecer junto a los demás y no solo en el panel de turno actual.
+    """
     first = roster.local_day(start)
     last = first + timedelta(days=days_ahead - 1)
     horizon_end = local_instant(last + timedelta(days=1), time(0, 0), roster.tz)
@@ -344,9 +348,9 @@ def coverage(roster: UnitRoster, start: datetime, days_ahead: int = 14) -> list[
     ]
     warnings: list[CoverageWarning] = []
     for instance in instances:
-        if instance.starts_at < start:
-            continue  # el turno en curso ya está en el panel de turno actual
         label = f"{instance.shift.name} del {instance.day.strftime('%d-%m')}"
+        if instance.starts_at < start:
+            label += " (en curso)"
         if not instance.leads:
             warnings.append(CoverageWarning(
                 "sin-jefatura", instance.starts_at, instance.ends_at,

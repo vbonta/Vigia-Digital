@@ -7,6 +7,7 @@ import {
   alarmLevel,
   clockOffset,
   coverageSummary,
+  dayTag,
   formatClock,
   formatElapsed,
   isOverdue,
@@ -88,6 +89,14 @@ test("el PIN acepta solo 6 dígitos", () => {
 test("la hora se muestra en formato de 24 horas", () => {
   assert.equal(formatClock("2026-12-17T16:05:00Z", "UTC"), "16:05");
   assert.equal(formatClock("2026-12-17T04:05:00Z", "UTC"), "04:05");
+});
+
+test("las alertas de otro día llevan «ayer» o la fecha", () => {
+  const now = Date.parse("2026-12-19T03:16:00Z"); // 00:16 del 19 en Santiago
+  const zone = "America/Santiago";
+  assert.equal(dayTag("2026-12-19T03:05:00Z", now, zone), "");
+  assert.equal(dayTag("2026-12-18T23:26:00Z", now, zone), "ayer");
+  assert.equal(dayTag("2026-12-17T23:26:00Z", now, zone), "17-12");
 });
 
 test("el texto de repeticiones respeta singular y plural", () => {

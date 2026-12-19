@@ -136,7 +136,7 @@ select:hover, input:hover { border-color: var(--ink-3); }
 .user-name { font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
 .user-box .button { grid-column: 1 / -1; }
 
-.main { padding: 28px 36px 56px; max-width: 1280px; width: 100%; }
+.main { padding: 28px 36px 56px; max-width: 1560px; width: 100%; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
 .eyebrow { color: var(--ink-2); font-size: 0.875rem; }
 .unit-picker select { min-height: 40px; font-weight: 500; }

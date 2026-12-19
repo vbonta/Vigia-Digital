@@ -221,7 +221,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .activity { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; }
 .activity li { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .activity li:first-child { border-top: 0; padding-top: 4px; }
-.activity .when { grid-row: span 2; display: grid; place-items: center; width: 54px; height: 38px; border-radius: 10px; background: var(--fill); color: var(--ink-2); font-size: 0.9rem; font-weight: 600; }
+.activity .when { grid-row: span 2; align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 54px; min-height: 38px; padding: 4px 0; border-radius: 10px; background: var(--fill); color: var(--ink-2); font-size: 0.9rem; font-weight: 600; line-height: 1.2; }
+.activity .when small { font-size: 0.72rem; font-weight: 500; color: var(--ink-3); }
 .activity .what { font-weight: 600; }
 .activity .how { color: var(--ink-2); font-size: 0.92rem; }
 .activity:empty::after { content: "Ninguna alerta cerrada en las últimas horas."; color: var(--ink-2); }

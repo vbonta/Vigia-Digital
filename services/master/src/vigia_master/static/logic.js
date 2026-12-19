@@ -51,6 +51,20 @@ export function formatClock(iso, timeZone) {
   });
 }
 
+/**
+ * Día de una marca ISO respecto de `nowMs`: "" si es hoy, "ayer", o "dd-mm" si es anterior.
+ * Compara fechas del calendario local, así que un cambio de horario no lo confunde.
+ */
+export function dayTag(iso, nowMs, timeZone) {
+  const ymd = (ms) => new Date(ms).toLocaleDateString("en-CA", { timeZone }).split("-").map(Number);
+  const [y, m, d] = ymd(Date.parse(iso));
+  const [ny, nm, nd] = ymd(nowMs);
+  const days = Math.round((Date.UTC(ny, nm - 1, nd) - Date.UTC(y, m - 1, d)) / 86_400_000);
+  if (days <= 0) return "";
+  if (days === 1) return "ayer";
+  return `${String(d).padStart(2, "0")}-${String(m).padStart(2, "0")}`;
+}
+
 /** Diferencia entre el reloj del maestro y el de este equipo (ms). */
 export function clockOffset(serverIso, localNow) {
   return Date.parse(serverIso) - localNow;

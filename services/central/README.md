@@ -40,7 +40,7 @@ La planilla guarda **reglas**, no un calendario: los tipos de turno (Largo 08:00
 | Jefatura de turno | Quien tiene el rol `jefatura` en el turno en curso; en la entrega, primero la entrante y luego la saliente |
 | Ausencias | Quitan a la persona de sus turnos en esas fechas. Solo se guarda el tipo (licencia, feriado legal, permiso, capacitación, otro) y las fechas: nunca diagnósticos |
 | Reemplazos | Suman a una persona a un turno puntual, como personal o como jefatura |
-| Avisos de cobertura | Para los próximos 14 días: turnos sin jefatura, con menos personas que `minimo_por_turno` u horas sin ningún turno |
+| Avisos de cobertura | Para el turno en curso y los próximos 14 días: turnos sin jefatura, con menos personas que `minimo_por_turno` u horas sin ningún turno |
 | Personal que sale | Queda inactivo, no se borra: su historia sigue en la auditoría |
 
 Mientras el panel no tenga formularios para armar la planilla, la coordinación la escribe en un archivo YAML (ver `planilla-demo.yaml`) y la carga con la línea de comandos. Cargarla de nuevo deja la planilla igual al archivo, sin tocar las ausencias ni los reemplazos.

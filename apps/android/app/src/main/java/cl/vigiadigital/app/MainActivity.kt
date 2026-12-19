@@ -12,6 +12,9 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -251,12 +254,22 @@ class MainActivity : AppCompatActivity() {
         binding.closedList.removeAllViews()
         for (item in closed) {
             val row = ItemClosedBinding.inflate(layoutInflater, binding.closedList, false)
-            row.closedTime.text = Elapsed.clock(item.closedAt)
+            row.closedTime.text = timeAndDay(item.closedAt, now)
             row.closedWhat.text = "${item.typeName}, ${item.place}"
             row.closedHow.text = listOfNotNull(item.outcome, item.closedBy?.let { "cerró $it" })
                 .joinToString(", ").replaceFirstChar { it.uppercase() }
             binding.closedList.addView(row.root)
         }
+    }
+
+    /** "20:26", y debajo, más chico, "ayer" o la fecha si no fue hoy. */
+    private fun timeAndDay(iso: String?, now: Instant): CharSequence {
+        val text = SpannableStringBuilder(Elapsed.clock(iso))
+        val day = Elapsed.day(iso, now)
+        if (day.isNotEmpty()) {
+            text.append("\n").append(day, RelativeSizeSpan(0.78f), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        return text
     }
 
     private fun alertItem(unit: UnitState, alert: Alert, now: Instant): View {

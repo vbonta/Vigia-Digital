@@ -76,4 +76,14 @@ class AlarmsTest {
         assertEquals("18:05", Elapsed.clock("2026-12-18T21:05:00.000Z", java.time.ZoneId.of("America/Santiago")))
         assertEquals("—", Elapsed.clock(null))
     }
+
+    @Test
+    fun diaDeLasCerradas() {
+        val zone = java.time.ZoneId.of("America/Santiago")
+        val now = Instant.parse("2026-12-19T03:16:00Z") // 00:16 del 19 en Santiago
+        assertEquals("", Elapsed.day("2026-12-19T03:05:00Z", now, zone))
+        assertEquals("ayer", Elapsed.day("2026-12-18T23:26:00Z", now, zone))
+        assertEquals("17-12", Elapsed.day("2026-12-17T23:26:00+00:00", now, zone))
+        assertEquals("", Elapsed.day(null, now, zone))
+    }
 }
