@@ -81,7 +81,7 @@
     </style>
 
     <!-- Una línea con ícono (los puntos del inicio de sesión). -->
-    <style name="Vigia.Point">
+    <style name="Vigia.Point" parent="">
         <item name="android:drawablePadding">12dp</item>
         <item name="android:gravity">center_vertical</item>
         <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
@@ -89,7 +89,7 @@
     </style>
 
     <!-- Título de sección. -->
-    <style name="Vigia.Section">
+    <style name="Vigia.Section" parent="">
         <item name="android:layout_marginTop">24dp</item>
         <item name="android:layout_marginBottom">10dp</item>
         <item name="android:textAppearance">?attr/textAppearanceTitleMedium</item>
