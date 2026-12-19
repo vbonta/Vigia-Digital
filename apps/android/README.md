@@ -65,9 +65,13 @@ C:\platform-tools\adb reverse tcp:8100 tcp:8100
 
 ### 4. En la app
 
-1. **Iniciar sesión** con tu usuario del reino vigia (por ejemplo, `victor`).
-2. Toca los botones de **Para que la alarma funcione** que aparezcan: notificaciones, alarma a pantalla completa y excluir del ahorro de batería.
-3. Debe decir **Recibiendo alertas** en verde.
+1. La app abre en la pantalla de inicio de sesión: toca **Iniciar sesión** y entra con tu usuario del reino vigia (por ejemplo, `victor`). Al volver, la recepción de alertas se activa sola.
+2. La pantalla principal tiene tres secciones en la barra de abajo:
+   - **Alertas**: el estado de la recepción, el resumen (sin tomar, en atención, salas vigiladas), las alertas activas y las cerradas recientemente.
+   - **Unidad**: si la estación está conectada, los avisos técnicos y las salas con su estado.
+   - **Ajustes**: tu cuenta, los permisos de la alarma, **Probar alarma**, el servidor y **Cerrar sesión**.
+3. En **Ajustes → Permisos de la alarma**, da los que digan **Permitir**: notificaciones, alarma a pantalla completa y sin límite de batería.
+4. Arriba debe decir **En línea** en verde.
 
 ## Si algo falla
 

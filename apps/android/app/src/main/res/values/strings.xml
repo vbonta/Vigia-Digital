@@ -1,16 +1,51 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Vigía Digital</string>
-    <string name="alerts_title">Alertas</string>
+
+    <!-- Inicio de sesión -->
+    <string name="login_title">Alertas de caídas de tu unidad</string>
+    <string name="login_detail">Recibe las alertas en el teléfono, tómalas y ciérralas desde donde estés.</string>
+    <string name="login">Iniciar sesión</string>
+    <string name="login_note">Te pedirá tu usuario del hospital, tu clave y el código de 6 dígitos de tu aplicación de autenticación.</string>
+    <string name="login_point_alarm">Suena aunque el teléfono esté en silencio</string>
+    <string name="login_point_lock">Aparece sobre la pantalla de bloqueo</string>
+    <string name="login_point_team">Todos ven quién va a cada alerta</string>
+
+    <!-- Pantalla principal -->
+    <string name="tab_alerts">Alertas</string>
+    <string name="tab_unit">Unidad</string>
+    <string name="tab_settings">Ajustes</string>
+    <string name="stat_open">Sin tomar</string>
+    <string name="stat_taken">En atención</string>
+    <string name="stat_rooms">Salas vigiladas</string>
+    <string name="alerts_title">Alertas activas</string>
+    <string name="closed_title">Cerradas recientemente</string>
     <string name="no_alerts">Sin alertas activas</string>
     <string name="no_alerts_detail">Si alguien se cae, el teléfono suena aunque esté en silencio.</string>
-    <string name="permissions_title">Para que la alarma funcione</string>
-    <string name="permissions_detail">Sin estos permisos, la alarma puede no sonar ni aparecer a tiempo.</string>
-    <string name="allow_notifications">Permitir notificaciones</string>
-    <string name="allow_full_screen">Permitir alarma a pantalla completa</string>
-    <string name="allow_battery">Excluir del ahorro de batería</string>
-    <string name="login">Iniciar sesión</string>
+    <string name="no_closed">Ninguna alerta cerrada en las últimas horas.</string>
+    <string name="permissions_title">Faltan permisos para la alarma</string>
+    <string name="permissions_detail">Sin ellos, la alarma puede no sonar ni aparecer a tiempo.</string>
+    <string name="review_permissions">Revisar permisos</string>
+
+    <string name="unit_rooms">Salas</string>
+    <string name="unit_warnings">Avisos de la unidad</string>
+    <string name="no_warnings">Sin avisos técnicos: cámaras y nodos funcionando.</string>
+    <string name="no_rooms">La unidad todavía no informa sus salas.</string>
+
+    <string name="settings_account">Tu cuenta</string>
+    <string name="settings_permissions">Permisos de la alarma</string>
+    <string name="settings_alarm">Alarma</string>
+    <string name="settings_alarm_detail">Suena con el volumen de alarma durante 3 segundos.</string>
+    <string name="test_alarm">Probar alarma</string>
+    <string name="settings_server">Servidor del hospital</string>
+    <string name="change">Cambiar</string>
+    <string name="allow">Permitir</string>
+    <string name="perm_notifications">Notificaciones</string>
+    <string name="perm_full_screen">Alarma a pantalla completa</string>
+    <string name="perm_battery">Sin límite de batería</string>
     <string name="logout">Cerrar sesión</string>
+
+    <!-- Alerta -->
     <string name="take">Tomar</string>
     <string name="close_alert">Cerrar alerta…</string>
     <string name="back">Volver</string>

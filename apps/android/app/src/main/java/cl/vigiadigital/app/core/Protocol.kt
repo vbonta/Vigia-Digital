@@ -46,19 +46,64 @@ data class Alert(
     }
 }
 
+/** Una sala de la unidad y cómo la están vigilando las cámaras. */
+data class Room(val id: String, val name: String, val state: String, val stateName: String, val cameras: Int) {
+    val isWatched: Boolean get() = state == WATCHED
+
+    companion object {
+        const val WATCHED = "vigilada"
+        const val PARTIAL = "degradada"
+        const val UNCOVERED = "sin_cobertura"
+    }
+}
+
+/** Una alerta que ya se cerró, con su resultado. */
+data class ClosedAlert(
+    val id: String,
+    val typeName: String,
+    val room: String,
+    val bed: String?,
+    val closedAt: String?,
+    val closedBy: String?,
+    val outcome: String?,
+) {
+    val place: String get() = if (bed.isNullOrBlank()) room else "$room · $bed"
+}
+
+/** Un aviso técnico de la unidad (un nodo que no responde, el broker caído…). */
+data class UnitWarning(val level: String, val text: String)
+
 data class UnitState(
     val id: String,
     val name: String,
     val connected: Boolean,
     val canAct: Boolean,
     val alerts: List<Alert>,
+    val updatedAt: String? = null,
+    val rooms: List<Room> = emptyList(),
+    val closed: List<ClosedAlert> = emptyList(),
+    val warnings: List<UnitWarning> = emptyList(),
 )
+
+/** Cifras del resumen de la pantalla principal. */
+data class Summary(val open: Int, val taken: Int, val watched: Int, val rooms: Int)
 
 data class AppState(val username: String, val displayName: String, val units: List<UnitState>) {
     fun find(unitId: String, alertId: String): Pair<UnitState, Alert>? {
         val unit = units.firstOrNull { it.id == unitId } ?: return null
         val alert = unit.alerts.firstOrNull { it.id == alertId } ?: return null
         return unit to alert
+    }
+
+    fun summary(): Summary {
+        val alerts = units.flatMap { it.alerts }
+        val rooms = units.flatMap { it.rooms }
+        return Summary(
+            open = alerts.count { it.isOpen },
+            taken = alerts.count { it.isTaken },
+            watched = rooms.count { it.isWatched },
+            rooms = rooms.size,
+        )
     }
 }
 
@@ -98,12 +143,43 @@ object Protocol {
                 connected = unit.bool("conectada"),
                 canAct = unit.bool("puede_actuar"),
                 alerts = (unit["alertas"] as? JsonArray).orEmpty().mapNotNull { parseAlert(it) },
+                updatedAt = unit.string("actualizada_en"),
+                rooms = (unit["salas"] as? JsonArray).orEmpty().mapNotNull { parseRoom(it) },
+                closed = (unit["cerradas"] as? JsonArray).orEmpty().mapNotNull { parseClosed(it) },
+                warnings = (unit["avisos"] as? JsonArray).orEmpty().mapNotNull {
+                    val warning = it as? JsonObject ?: return@mapNotNull null
+                    UnitWarning(warning.string("nivel").orEmpty(), warning.string("texto") ?: return@mapNotNull null)
+                },
             )
         }
         return AppState(
             username = user?.string("usuario").orEmpty(),
             displayName = user?.string("nombre").orEmpty(),
             units = units,
+        )
+    }
+
+    private fun parseRoom(element: JsonElement): Room? {
+        val room = element as? JsonObject ?: return null
+        return Room(
+            id = room.string("id") ?: return null,
+            name = room.string("nombre") ?: room.string("id").orEmpty(),
+            state = room.string("estado").orEmpty(),
+            stateName = room.string("estado_nombre") ?: room.string("estado").orEmpty(),
+            cameras = (room["camaras"] as? JsonPrimitive)?.intOrNull ?: 0,
+        )
+    }
+
+    private fun parseClosed(element: JsonElement): ClosedAlert? {
+        val alert = element as? JsonObject ?: return null
+        return ClosedAlert(
+            id = alert.string("id") ?: return null,
+            typeName = alert.string("tipo_nombre") ?: alert.string("tipo").orEmpty(),
+            room = alert.string("sala").orEmpty(),
+            bed = alert.string("cama"),
+            closedAt = alert.string("cerrada_en"),
+            closedBy = alert.string("cerrada_por"),
+            outcome = alert.string("resultado"),
         )
     }
 

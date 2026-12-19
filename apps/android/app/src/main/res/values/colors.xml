@@ -1,24 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Blanco y cobalto, como la estación y el panel. El rojo es solo para caídas y el ámbar
-     para avisos. values-night cambia los tonos de fondo y texto para el modo oscuro. -->
+<!-- Los mismos colores de la estación y el panel: fondos blancos, botones azul, celeste y
+     verde. Rojo solo para caídas y ámbar para avisos. Sin modo oscuro. -->
 <resources>
-    <color name="cobalt">#2350C8</color>
-    <color name="on_cobalt">#FFFFFF</color>
-    <color name="cobalt_soft">#E6EDFC</color>
-    <color name="ink">#0F2A4A</color>
-    <color name="ink_2">#4F6585</color>
-    <color name="paper">#FFFFFF</color>
-    <color name="snow">#F3F6FB</color>
-    <color name="snow_2">#EDF2F9</color>
-    <color name="line">#DBE3EE</color>
-    <color name="vigia_blue">#2350C8</color>
-    <color name="alarm_red">#C8102E</color>
-    <!-- Texto rojo: en modo oscuro se aclara para que se lea sobre el azul marino. -->
-    <color name="alarm_text">#C8102E</color>
-    <color name="taken_blue">#2350C8</color>
-    <color name="ok_green">#12805C</color>
-    <color name="warn_amber">#9A5B00</color>
-    <color name="warn_soft">#FFF3DC</color>
-    <color name="launcher_bg">#2350C8</color>
+    <color name="page">#F5F7FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="fill">#F1F4F8</color>
+    <color name="line">#E3E8EF</color>
+    <color name="ink">#14233C</color>
+    <color name="ink_2">#5B6B82</color>
+    <color name="ink_3">#8A97AA</color>
+
+    <color name="blue">#1F6FEB</color>
+    <color name="blue_strong">#1859C4</color>
+    <color name="blue_soft">#E8F1FE</color>
+    <color name="sky">#0EA5E9</color>
+    <color name="sky_soft">#E0F3FD</color>
+    <color name="sky_ink">#075F8A</color>
+    <color name="green">#16A34A</color>
+    <color name="green_soft">#DCFCE7</color>
+    <color name="green_ink">#166534</color>
+    <color name="red">#DC2626</color>
+    <color name="red_soft">#FEE2E2</color>
+    <color name="red_ink">#B91C1C</color>
+    <color name="amber">#D97706</color>
+    <color name="amber_soft">#FEF3C7</color>
+    <color name="amber_ink">#92400E</color>
+
     <color name="white">#FFFFFF</color>
+    <color name="launcher_bg">#FFFFFF</color>
 </resources>

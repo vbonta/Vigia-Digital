@@ -24,7 +24,16 @@ class ProtocolTest {
                "tomada_por": null, "campo_nuevo": 5,
                "resultados": [{"id": "caida_sin_lesion", "nombre": "Caída sin lesión"},
                               {"id": "falsa_alarma", "nombre": "Falsa alarma"}]}
-            ]},
+            ],
+            "salas": [{"id": "sala-1", "nombre": "Sala 1", "estado": "vigilada",
+                       "estado_nombre": "Vigilada", "camaras": 1},
+                      {"id": "sala-2", "nombre": "Sala 2", "estado": "degradada",
+                       "estado_nombre": "Vigilancia parcial", "camaras": 2},
+                      "basura"],
+            "cerradas": [{"id": "a-0", "tipo": "caida", "tipo_nombre": "Caída", "sala": "Sala 3",
+                          "cama": null, "cerrada_en": "2026-12-18T20:40:00.000Z",
+                          "cerrada_por": "Ana Pérez", "resultado": "Falsa alarma"}],
+            "avisos": [{"nivel": "alta", "texto": "El nodo nodo-01 no responde."}]},
            {"id": "psiquiatria", "nombre": "Psiquiatría", "conectada": false,
             "puede_actuar": false, "alertas": []}
          ]}
@@ -48,6 +57,25 @@ class ProtocolTest {
         assertFalse(app.units[1].canAct)
         assertEquals(alert, app.find("salud-mental", "a-1")?.second)
         assertNull(app.find("salud-mental", "otra"))
+    }
+
+    @Test
+    fun leeSalasCerradasYAvisos() {
+        val app = (Protocol.parse(state) as ServerMessage.State).state
+        val unit = app.units[0]
+        assertEquals(listOf("Sala 1", "Sala 2"), unit.rooms.map { it.name })
+        assertTrue(unit.rooms[0].isWatched)
+        assertEquals("Vigilancia parcial", unit.rooms[1].stateName)
+        assertEquals(2, unit.rooms[1].cameras)
+        val closed = unit.closed.single()
+        assertEquals("Sala 3", closed.place)
+        assertEquals("Falsa alarma", closed.outcome)
+        assertEquals("Ana Pérez", closed.closedBy)
+        assertEquals(UnitWarning("alta", "El nodo nodo-01 no responde."), unit.warnings.single())
+        assertEquals("2026-12-18T21:00:01Z", unit.updatedAt)
+        // Una unidad sin esos datos (un servidor antiguo) queda con listas vacías.
+        assertTrue(app.units[1].rooms.isEmpty() && app.units[1].closed.isEmpty())
+        assertEquals(Summary(open = 1, taken = 0, watched = 1, rooms = 2), app.summary())
     }
 
     @Test

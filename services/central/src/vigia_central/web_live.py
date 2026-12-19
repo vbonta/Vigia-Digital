@@ -133,6 +133,34 @@ def _alert_view(alert: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _closed_view(alert: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": alert.get("id"),
+        "tipo": alert.get("type"),
+        "tipo_nombre": alert.get("type_label"),
+        "sala": alert.get("room_name"),
+        "cama": alert.get("bed_name"),
+        "abierta_en": alert.get("opened_at"),
+        "cerrada_en": alert.get("closed_at"),
+        "cerrada_por": alert.get("closed_by_name"),
+        "resultado": alert.get("outcome_label"),
+    }
+
+
+def _room_view(room: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": room.get("id"),
+        "nombre": room.get("nombre"),
+        "estado": room.get("estado"),
+        "estado_nombre": room.get("estado_nombre"),
+        "camaras": room.get("camaras"),
+    }
+
+
+def _warning_view(warning: dict[str, Any]) -> dict[str, Any]:
+    return {"nivel": warning.get("level"), "texto": warning.get("text")}
+
+
 class AppSession:
     def __init__(self, websocket: WebSocket, principal: Principal) -> None:
         self.websocket = websocket
@@ -155,6 +183,9 @@ class AppSession:
                 "actualizada_en": received.isoformat() if received else None,
                 "puede_actuar": can_act_on_alerts(self.principal, unit_id),
                 "alertas": [_alert_view(a) for a in self.live.alerts(unit_id)],
+                "cerradas": [_closed_view(a) for a in self.live.section(unit_id, "cerradas")],
+                "salas": [_room_view(r) for r in self.live.section(unit_id, "salas")],
+                "avisos": [_warning_view(w) for w in self.live.section(unit_id, "avisos")],
             })
         return {
             "tipo": "estado",

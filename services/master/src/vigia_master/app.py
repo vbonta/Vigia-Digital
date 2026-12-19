@@ -167,6 +167,11 @@ class Master:
             "alertas": snapshot["alerts"],
             "cerradas": snapshot["closed"],
             "avisos": [w for w in snapshot["warnings"] if not w.get("enlace")],
+            "salas": [
+                {"id": room["id"], "nombre": room["name"], "estado": room["state"],
+                 "estado_nombre": room["state_label"], "camaras": len(room["cameras"])}
+                for room in snapshot["rooms"]
+            ],
         }
 
     # --- Estado y avisos --------------------------------------------------------------
@@ -241,6 +246,7 @@ class Master:
             "settings": {
                 "escalate_sound_after_s": config.alerts.escalate_sound_after_s,
                 "remind_close_after_min": config.alerts.remind_close_after_min,
+                "show_closed_hours": config.alerts.show_closed_hours,
             },
             "alerts": [self._alert_json(alert) for alert in active],
             "closed": [self._alert_json(alert) for alert in closed],

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Fondo del recuadro de permisos pendientes. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/warn_soft" />
+    <solid android:color="@color/amber_soft" />
     <corners android:radius="20dp" />
 </shape>

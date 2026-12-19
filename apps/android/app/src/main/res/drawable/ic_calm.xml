@@ -8,16 +8,16 @@
     <path
         android:pathData="M40,24A16,16 0,1 1,24 8"
         android:strokeWidth="3"
-        android:strokeColor="@color/cobalt"
+        android:strokeColor="@color/blue"
         android:strokeAlpha="0.3"
         android:strokeLineCap="round" />
     <path
         android:pathData="M24,14.5a9.5,9.5 0,1 1,0 19a9.5,9.5 0,1 1,0 -19z"
         android:strokeWidth="3"
-        android:strokeColor="@color/cobalt"
+        android:strokeColor="@color/blue"
         android:strokeAlpha="0.6" />
     <path
-        android:fillColor="@color/cobalt"
+        android:fillColor="@color/blue"
         android:fillAlpha="0.6"
         android:pathData="M24,20a4,4 0,1 1,0 8a4,4 0,1 1,0 -8z" />
 </vector>

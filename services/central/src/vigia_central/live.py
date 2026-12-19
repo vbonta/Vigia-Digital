@@ -203,9 +203,14 @@ class LiveHub:
     def is_online(self, unit_id: str) -> bool:
         return self._unit(unit_id).online
 
-    def alerts(self, unit_id: str) -> list[dict[str, Any]]:
+    def section(self, unit_id: str, key: str) -> list[dict[str, Any]]:
+        """Una lista del último estado que mandó el maestro (alertas, cerradas, avisos, salas)."""
         snapshot = self._unit(unit_id).snapshot
-        return list(snapshot.get("alertas", [])) if snapshot else []
+        value = snapshot.get(key) if snapshot else None
+        return [item for item in value if isinstance(item, dict)] if isinstance(value, list) else []
+
+    def alerts(self, unit_id: str) -> list[dict[str, Any]]:
+        return self.section(unit_id, "alertas")
 
     def received_at(self, unit_id: str) -> datetime | None:
         return self._unit(unit_id).received_at

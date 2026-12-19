@@ -55,6 +55,9 @@ function listInto(list, items, render) {
 
 function renderMe(me) {
   $("user-name").textContent = me.nombre;
+  const words = me.nombre.trim().split(/\s+/).filter(Boolean);
+  $("user-initials").textContent =
+    ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
   $("me-user").textContent = me.usuario;
   $("me-email").textContent = me.correo ?? "—";
   listInto($("me-roles"), me.roles.length ? me.roles : [{ nombre: "Sin rol" }],

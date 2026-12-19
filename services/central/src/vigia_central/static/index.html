@@ -3,131 +3,151 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
+    <meta name="color-scheme" content="light" />
     <title>Vigía Digital · Gestión</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/gestion.css" />
     <script type="module" src="/static/app.js"></script>
   </head>
   <body data-view="loading">
-    <header class="topbar">
-      <div class="brand">
-        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+    <div id="idle-warning" class="banner" role="alert" hidden>
+      <span id="idle-text"></span>
+      <button id="stay" class="button sky small" type="button">Seguir trabajando</button>
+    </div>
+
+    <section id="view-loading" class="view loading" aria-live="polite">
+      <p class="muted">Cargando…</p>
+    </section>
+
+    <section id="view-login" class="view login" hidden>
+      <div class="login-card">
+        <div class="login-brand">
+          <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
           <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
           <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="3.5" />
           <circle cx="24" cy="24" r="4" fill="currentColor" />
         </svg>
-        <span class="brand-name">Vigía Digital</span>
-        <span id="hospital" class="brand-place"></span>
-      </div>
-      <div id="user-box" class="user-box" hidden>
-        <span id="user-name" class="user-name"></span>
-        <button id="logout" class="button quiet" type="button">Cerrar sesión</button>
-      </div>
-    </header>
-
-    <div id="idle-warning" class="banner" role="alert" hidden>
-      <span id="idle-text"></span>
-      <button id="stay" class="button secondary small" type="button">Seguir trabajando</button>
-    </div>
-
-    <main class="content">
-      <section id="view-loading" class="view loading" aria-live="polite">
-        <p class="muted">Cargando…</p>
-      </section>
-
-      <section id="view-login" class="view login" hidden>
-        <div class="login-art">
-          <p class="login-brand">Vigía Digital</p>
-          <svg class="login-mark" viewBox="0 0 48 48" aria-hidden="true">
-            <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-            <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2" />
-            <circle cx="24" cy="24" r="4" fill="currentColor" />
-          </svg>
-          <p class="login-tagline">Turnos, ausencias y reemplazos de cada unidad, en un solo lugar.</p>
+          <span>Vigía Digital</span>
         </div>
-        <div class="login-form">
-          <div class="login-box">
-            <h1>Panel de gestión</h1>
-            <p id="login-hospital" class="lead"></p>
-            <p id="login-message" class="message" role="status" hidden></p>
-            <button id="login" class="button primary wide" type="button">Iniciar sesión</button>
-            <p class="muted small">
-              Entras con tu usuario del hospital, tu clave y el código de 6 dígitos de tu
-              aplicación de autenticación. Si no usas el panel por un rato, la sesión se cierra sola.
-            </p>
+        <h1>Panel de gestión</h1>
+        <p id="login-hospital" class="lead"></p>
+        <p id="login-message" class="message" role="status" hidden></p>
+        <button id="login" class="button blue wide" type="button">Iniciar sesión</button>
+        <ul class="login-points">
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Quién está de turno y recibe las alertas</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Calendario de turnos con reemplazos</span></li>
+          <li><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c1-3.4 3.6-5.2 6.5-5.2 1.3 0 2.5.3 3.5 1M16 15l5 5M21 15l-5 5"/></svg><span>Ausencias del personal</span></li>
+        </ul>
+        <p class="muted small">
+          Entras con tu usuario del hospital, tu clave y el código de 6 dígitos de tu aplicación
+          de autenticación. Si no usas el panel por un rato, la sesión se cierra sola.
+        </p>
+      </div>
+    </section>
+
+    <div id="view-panel" class="view shell" hidden>
+      <aside class="sidebar">
+        <div class="side-brand">
+          <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="3.5" />
+          <circle cx="24" cy="24" r="4" fill="currentColor" />
+        </svg>
+          <div>
+            <span class="side-name">Vigía Digital</span>
+            <span id="hospital" class="side-place"></span>
           </div>
         </div>
-      </section>
+        <nav class="tabs" role="tablist" aria-label="Secciones del panel">
+          <button id="tab-btn-turno" role="tab" type="button" data-tab="turno"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Turno actual</span></button>
+          <button id="tab-btn-calendario" role="tab" type="button" data-tab="calendario"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg><span>Calendario</span></button>
+          <button id="tab-btn-ausencias" role="tab" type="button" data-tab="ausencias"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 19.5c1-3.4 3.6-5.2 6.5-5.2 1.3 0 2.5.3 3.5 1M16 15l5 5M21 15l-5 5"/></svg><span>Ausencias</span></button>
+          <button id="tab-btn-cambios" role="tab" type="button" data-tab="cambios"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 1.5"/></svg><span>Cambios</span></button>
+          <button id="tab-btn-cuenta" role="tab" type="button" data-tab="cuenta"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.8 4.2-5.8 7.5-5.8s6.2 2 7.5 5.8"/></svg><span>Mi cuenta</span></button>
+        </nav>
+        <div id="user-box" class="user-box" hidden>
+          <span id="user-initials" class="avatar" aria-hidden="true"></span>
+          <span id="user-name" class="user-name"></span>
+          <button id="logout" class="button sky small" type="button">Cerrar sesión</button>
+        </div>
+      </aside>
 
-      <section id="view-panel" class="view panel" hidden>
-        <div class="page-head">
-          <h1 id="unit-name" class="unit-name"></h1>
+      <main class="main">
+        <header class="page-head">
+          <div>
+            <p class="eyebrow">Unidad</p>
+            <h1 id="unit-name" class="unit-name"></h1>
+          </div>
           <label id="unit-picker" class="unit-picker" hidden>
-            <span class="visually-hidden">Unidad</span>
+            <span class="visually-hidden">Cambiar de unidad</span>
             <select id="unit-select"></select>
           </label>
-        </div>
+        </header>
         <p id="panel-message" class="message" role="status" hidden></p>
-
-        <nav class="tabs" role="tablist" aria-label="Secciones del panel">
-          <button id="tab-btn-turno" role="tab" type="button" data-tab="turno">Turno actual</button>
-          <button id="tab-btn-calendario" role="tab" type="button" data-tab="calendario">Calendario</button>
-          <button id="tab-btn-ausencias" role="tab" type="button" data-tab="ausencias">Ausencias</button>
-          <button id="tab-btn-cambios" role="tab" type="button" data-tab="cambios">Cambios</button>
-          <button id="tab-btn-cuenta" role="tab" type="button" data-tab="cuenta">Mi cuenta</button>
-        </nav>
         <p id="roster-message" class="message" role="status" hidden></p>
 
         <section id="tab-turno" class="tab" role="tabpanel" aria-labelledby="tab-btn-turno">
+          <div class="kpis">
+            <div id="kpi-people" class="kpi"></div>
+            <div id="kpi-shift" class="kpi"></div>
+            <div id="kpi-next" class="kpi"></div>
+            <div id="kpi-warnings" class="kpi"></div>
+          </div>
           <div class="split">
-            <article class="panel-box now" aria-labelledby="now-title">
-              <header class="box-head">
+            <article class="card now" aria-labelledby="now-title">
+              <header class="card-head">
                 <h2 id="now-title">De turno ahora</h2>
                 <span id="now-when" class="muted small"></span>
               </header>
               <div id="now-body" aria-live="polite"></div>
               <p id="now-next" class="next-change"></p>
-              <form id="moment-form" class="moment-form">
-                <label for="moment-input">Ver otro momento</label>
-                <div class="moment-row">
+            </article>
+            <div class="stack">
+              <article class="card" aria-labelledby="coverage-title">
+                <header class="card-head"><h2 id="coverage-title">Próximos 14 días</h2></header>
+                <ul id="coverage-list" class="notices"></ul>
+              </article>
+              <article class="card" aria-labelledby="moment-title">
+                <header class="card-head"><h2 id="moment-title">Ver otro momento</h2></header>
+                <form id="moment-form" class="moment-form">
+                  <label class="visually-hidden" for="moment-input">Fecha y hora</label>
                   <input type="datetime-local" id="moment-input" required />
-                  <button class="button secondary" type="submit">Ver</button>
-                  <button id="moment-reset" class="button quiet" type="button" hidden>Volver a ahora</button>
-                </div>
-              </form>
-            </article>
-            <article class="panel-box" aria-labelledby="coverage-title">
-              <header class="box-head">
-                <h2 id="coverage-title">Próximos 14 días</h2>
-              </header>
-              <ul id="coverage-list" class="notices"></ul>
-            </article>
+                  <div class="row-buttons start">
+                    <button class="button blue" type="submit">Ver quién estaba</button>
+                    <button id="moment-reset" class="button sky" type="button" hidden>Volver a ahora</button>
+                  </div>
+                </form>
+              </article>
+            </div>
           </div>
         </section>
 
         <section id="tab-calendario" class="tab" role="tabpanel" aria-labelledby="tab-btn-calendario" hidden>
           <div class="toolbar">
-            <div class="segmented">
-              <button id="cal-prev" class="button secondary" type="button" aria-label="Semana anterior">‹</button>
-              <button id="cal-today" class="button secondary" type="button">Hoy</button>
-              <button id="cal-next" class="button secondary" type="button" aria-label="Semana siguiente">›</button>
-            </div>
             <span id="cal-range" class="range"></span>
+            <div class="toolbar-actions">
+              <button id="cal-prev" class="button sky" type="button" aria-label="Semana anterior">‹ Anterior</button>
+              <button id="cal-today" class="button sky" type="button">Hoy</button>
+              <button id="cal-next" class="button sky" type="button" aria-label="Semana siguiente">Siguiente ›</button>
+            </div>
           </div>
-          <div class="panel-box flush">
+          <div class="card flush">
             <table class="calendar">
               <thead id="cal-head"></thead>
               <tbody id="cal-body"></tbody>
             </table>
           </div>
-          <article id="cal-detail" class="panel-box detail" aria-live="polite" hidden></article>
+          <article id="cal-detail" class="card detail" aria-live="polite" hidden></article>
         </section>
 
         <section id="tab-ausencias" class="tab" role="tabpanel" aria-labelledby="tab-btn-ausencias" hidden>
-          <div class="split">
-            <article id="absence-form-card" class="panel-box" aria-labelledby="absence-form-title">
-              <header class="box-head"><h2 id="absence-form-title">Marcar ausencia</h2></header>
+          <div class="split reverse">
+            <article class="card" aria-labelledby="absence-list-title">
+              <header class="card-head"><h2 id="absence-list-title">Ausencias desde hoy</h2></header>
+              <ul id="absence-list" class="rows"></ul>
+            </article>
+            <article id="absence-form-card" class="card" aria-labelledby="absence-form-title">
+              <header class="card-head"><h2 id="absence-form-title">Marcar ausencia</h2></header>
               <form id="absence-form" class="stack-form">
                 <label>Persona <select id="absence-person" required></select></label>
                 <label>Tipo <select id="absence-kind" required></select></label>
@@ -136,46 +156,40 @@
                   <label>Hasta <input type="date" id="absence-to" required /></label>
                 </div>
                 <p class="muted small">Solo se guardan el tipo y las fechas, sin detalles de salud.</p>
-                <button class="button primary" type="submit">Marcar ausencia</button>
+                <button class="button green" type="submit">Marcar ausencia</button>
               </form>
-            </article>
-            <article class="panel-box" aria-labelledby="absence-list-title">
-              <header class="box-head"><h2 id="absence-list-title">Desde hoy</h2></header>
-              <ul id="absence-list" class="rows"></ul>
             </article>
           </div>
         </section>
 
         <section id="tab-cambios" class="tab" role="tabpanel" aria-labelledby="tab-btn-cambios" hidden>
-          <article class="panel-box">
-            <header class="box-head"><h2>Cambios recientes en la planilla</h2></header>
+          <article class="card">
+            <header class="card-head"><h2>Cambios recientes en la planilla</h2></header>
             <ul id="changes-list" class="changes"></ul>
           </article>
         </section>
 
         <section id="tab-cuenta" class="tab" role="tabpanel" aria-labelledby="tab-btn-cuenta" hidden>
           <div class="split even">
-            <article class="panel-box" aria-labelledby="account-title">
-              <header class="box-head"><h2 id="account-title">Tu cuenta</h2></header>
+            <article class="card" aria-labelledby="account-title">
+              <header class="card-head"><h2 id="account-title">Tu cuenta</h2></header>
               <dl class="facts">
                 <dt>Usuario</dt><dd id="me-user"></dd>
                 <dt>Correo</dt><dd id="me-email"></dd>
                 <dt>Roles</dt><dd><ul id="me-roles" class="tags"></ul></dd>
                 <dt>Unidad</dt><dd><ul id="me-units" class="plain"></ul></dd>
               </dl>
-              <a id="account-link" class="link" target="_blank" rel="noopener noreferrer">
+              <a id="account-link" class="button sky" target="_blank" rel="noopener noreferrer">
                 Cambiar mi clave o mi doble factor
               </a>
             </article>
-
             <div class="stack">
-              <article class="panel-box" aria-labelledby="units-title">
-                <header class="box-head"><h2 id="units-title">Unidades que puedes ver</h2></header>
+              <article class="card" aria-labelledby="units-title">
+                <header class="card-head"><h2 id="units-title">Unidades que puedes ver</h2></header>
                 <ul id="visible-units" class="units"></ul>
               </article>
-
-              <article class="panel-box" aria-labelledby="session-title">
-                <header class="box-head"><h2 id="session-title">Sesión</h2></header>
+              <article class="card" aria-labelledby="session-title">
+                <header class="card-head"><h2 id="session-title">Sesión</h2></header>
                 <dl class="facts">
                   <dt>Aplicación</dt><dd id="session-client"></dd>
                   <dt>Vigente hasta</dt><dd id="session-expires" class="num"></dd>
@@ -190,8 +204,8 @@
             </div>
           </div>
         </section>
-      </section>
-    </main>
+      </main>
+    </div>
 
     <dialog id="extra-dialog" aria-labelledby="extra-title">
       <form id="extra-form" class="stack-form" method="dialog">
@@ -205,8 +219,8 @@
           </select>
         </label>
         <div class="row-buttons">
-          <button class="button secondary" type="submit" value="cancel" formnovalidate>Cancelar</button>
-          <button id="extra-submit" class="button primary" type="submit" value="ok">Agregar reemplazo</button>
+          <button class="button sky" type="submit" value="cancel" formnovalidate>Cancelar</button>
+          <button id="extra-submit" class="button green" type="submit" value="ok">Agregar reemplazo</button>
         </div>
       </form>
     </dialog>

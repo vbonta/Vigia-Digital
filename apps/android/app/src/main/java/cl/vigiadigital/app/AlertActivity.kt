@@ -2,6 +2,7 @@ package cl.vigiadigital.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -107,13 +108,19 @@ class AlertActivity : AppCompatActivity() {
         }
         seen = true
         val (unit, alert) = found
-        val color = if (alert.isOpen) R.color.alarm_red else R.color.taken_blue
-        binding.root.setBackgroundColor(ContextCompat.getColor(this, color))
+        val open = alert.isOpen
+        fun color(id: Int) = ContextCompat.getColor(this, id)
         binding.unitName.text = unit.name
-        binding.stateIcon.setImageResource(if (alert.isOpen) R.drawable.ic_alert else R.drawable.ic_person)
-        binding.type.text = alert.typeName
-        binding.place.text = alert.place
-        binding.state.text = if (alert.isTaken) "En atención: ${alert.takenBy ?: ""}" else "Nadie la ha tomado"
+        binding.badge.backgroundTintList = ColorStateList.valueOf(color(if (open) R.color.red else R.color.blue))
+        binding.stateIcon.setImageResource(if (open) R.drawable.ic_alert else R.drawable.ic_person)
+        binding.type.text = if (open) alert.typeName else "${alert.typeName}, en atención"
+        binding.type.backgroundTintList = ColorStateList.valueOf(color(if (open) R.color.red_soft else R.color.blue_soft))
+        binding.type.setTextColor(color(if (open) R.color.red_ink else R.color.blue_strong))
+        binding.place.text = alert.room
+        binding.bed.text = alert.bed.orEmpty()
+        binding.bed.visibility = if (alert.bed.isNullOrBlank()) View.GONE else View.VISIBLE
+        binding.state.text = if (alert.isTaken) "Va ${alert.takenBy ?: "alguien"}" else "Nadie la ha tomado"
+        binding.state.setTextColor(color(if (open) R.color.red_ink else R.color.blue_strong))
         val connected = ui.connection == Connection.CONNECTED && unit.connected
         binding.connectionWarning.visibility = if (connected) View.GONE else View.VISIBLE
         binding.connectionWarning.text = "Sin conexión con la unidad: no se puede actuar desde aquí. Ve a la estación."

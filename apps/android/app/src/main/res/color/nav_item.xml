@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barra inferior: azul la sección abierta, gris las demás. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:color="@color/blue_strong" android:state_checked="true" />
+    <item android:color="@color/ink_2" />
+</selector>

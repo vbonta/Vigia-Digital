@@ -181,7 +181,8 @@ def test_la_app_recibe_lo_que_informa_el_maestro(client, idp, token):
         assert first["tipo"] == "estado"
         [unit] = first["unidades"]
         assert unit == {"id": UNIT, "nombre": "Salud Mental Adultos", "conectada": False,
-                        "actualizada_en": None, "puede_actuar": True, "alertas": []}
+                        "actualizada_en": None, "puede_actuar": True, "alertas": [],
+                        "cerradas": [], "salas": [], "avisos": []}
         assert client.post("/api/maestro/estado", json=state(),
                            headers=master_headers(token)).status_code == 200
         update = ws.receive_json()
@@ -195,6 +196,27 @@ def test_la_app_recibe_lo_que_informa_el_maestro(client, idp, token):
             "tomada_por": None,
             "resultados": [{"id": "caida_sin_lesion", "nombre": "Caída sin lesión"}],
         }
+
+
+def test_la_app_recibe_salas_cerradas_y_avisos(client, idp, token):
+    snapshot = state(alerts=())
+    snapshot["salas"] = [{"id": "sala-1", "nombre": "Sala 1", "estado": "vigilada",
+                          "estado_nombre": "Vigilada", "camaras": 1}, "basura"]
+    snapshot["cerradas"] = [{**ALERT, "status": "cerrada", "closed_at": "2026-12-18T21:05:00.000Z",
+                             "closed_by_name": "Ana Pérez", "outcome_label": "Falsa alarma"}]
+    snapshot["avisos"] = [{"level": "alta", "text": "El nodo nodo-01 no responde."}]
+    assert client.post("/api/maestro/estado", json=snapshot,
+                       headers=master_headers(token)).status_code == 200
+    with client.websocket_connect("/api/app/ws", headers=app_headers(idp)) as ws:
+        [unit] = ws.receive_json()["unidades"]
+    assert unit["salas"] == [{"id": "sala-1", "nombre": "Sala 1", "estado": "vigilada",
+                              "estado_nombre": "Vigilada", "camaras": 1}]
+    assert unit["cerradas"] == [{
+        "id": "a-1", "tipo": "caida", "tipo_nombre": "Caída", "sala": "Sala 1", "cama": "Cama 2",
+        "abierta_en": "2026-12-18T21:00:00.000Z", "cerrada_en": "2026-12-18T21:05:00.000Z",
+        "cerrada_por": "Ana Pérez", "resultado": "Falsa alarma",
+    }]
+    assert unit["avisos"] == [{"nivel": "alta", "texto": "El nodo nodo-01 no responde."}]
 
 
 def test_tomar_desde_la_app(client, idp, token):

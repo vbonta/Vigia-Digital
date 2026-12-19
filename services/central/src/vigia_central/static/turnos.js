@@ -22,6 +22,34 @@ function el(tag, options = {}, ...children) {
   return node;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+const KPI_ICONS = {
+  people: ["M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z", "M2.5 20c1-3.5 3.5-5.5 6.5-5.5s5.5 2 6.5 5.5",
+    "M16 4.3a3.5 3.5 0 0 1 0 6.4", "M18 14.8c1.7.8 2.9 2.5 3.5 5.2"],
+  clock: ["M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z", "M12 7.5V12l3 2"],
+  next: ["M4 12h13", "M12 6l6 6-6 6", "M20 5v14"],
+  shield: ["M12 3l7.5 3v5.5c0 4.5-3.2 8-7.5 9.5-4.3-1.5-7.5-5-7.5-9.5V6z", "M8.8 12.2l2.2 2.2 4.2-4.4"],
+  warn: ["M12 3.8L2.9 19.6h18.2z", "M12 9.6v4.4", "M12 16.9v.2"],
+};
+
+/** Una cifra del resumen: ícono en color, valor y etiqueta. */
+function kpi(id, tone, iconName, value, label) {
+  const icon = document.createElementNS(SVG, "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("class", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  for (const d of KPI_ICONS[iconName]) {
+    const path = document.createElementNS(SVG, "path");
+    path.setAttribute("d", d);
+    icon.append(path);
+  }
+  const node = $(id);
+  node.className = `kpi ${tone}`;
+  node.replaceChildren(el("span", { className: "kpi-icon" }, icon),
+    el("span", {}, el("span", { className: "kpi-value num", text: value }),
+      el("span", { className: "kpi-label", text: label })));
+}
+
 function flash(text, kind = "info") {
   const box = $("roster-message");
   box.textContent = text;
@@ -37,7 +65,7 @@ function failed(error) {
 
 /** Botón de acción que pide una segunda pulsación para confirmar. */
 function confirmButton(label, confirmLabel, action) {
-  const button = el("button", { className: "button small secondary", text: label, attrs: { type: "button" } });
+  const button = el("button", { className: "button small sky", text: label, attrs: { type: "button" } });
   let armed = false;
   let timer = null;
   button.addEventListener("click", async () => {
@@ -141,6 +169,11 @@ function renderCurrent(data) {
   if (!data.otro_momento && data.turnos.length) {
     body.prepend(el("p", { className: "on-duty-count", text: `${data.personas} ${data.personas === 1 ? "persona recibe" : "personas reciben"} las alertas` }));
   }
+  const people = data.personas ?? data.turnos.reduce((total, instance) => total + instance.personas.length, 0);
+  kpi("kpi-people", "blue", "people", String(people), data.otro_momento ? "Estaban de turno" : "Reciben las alertas");
+  const shift = data.turnos[0];
+  kpi("kpi-shift", "sky", "clock", shift ? shift.turno.nombre : "Sin turno",
+    shift ? `Turno ${shiftRange(shift)}` : "Según la planilla");
   tick();
 }
 
@@ -149,11 +182,13 @@ function tick() {
   if (!data) return;
   if (data.otro_momento || !data.proximo_cambio) {
     $("now-next").textContent = "";
+    kpi("kpi-next", "green", "next", "—", "Próximo cambio");
     return;
   }
   const next = Date.parse(data.proximo_cambio);
-  $("now-next").textContent =
-    `Próximo cambio a las ${ctx.formats.time.format(new Date(next))}, en ${fmt.durationText(Math.max(0, next - serverNow()))}`;
+  const left = fmt.durationText(Math.max(0, next - serverNow()));
+  $("now-next").textContent = `Próximo cambio a las ${ctx.formats.time.format(new Date(next))}, en ${left}`;
+  kpi("kpi-next", "green", "next", ctx.formats.time.format(new Date(next)), `Próximo cambio, en ${left}`);
 }
 
 async function loadCurrent() {
@@ -175,6 +210,9 @@ async function loadCoverage() {
   try {
     const data = await ctx.api(unitPath(`cobertura?dias=${COVERAGE_DAYS}`));
     list.replaceChildren();
+    const count = data.avisos.length;
+    kpi("kpi-warnings", count ? "amber" : "green", count ? "warn" : "shield", String(count),
+      count === 1 ? "Aviso en 14 días" : "Avisos en 14 días");
     if (!data.avisos.length) list.append(el("li", { className: "ok", text: "Todos los turnos tienen jefatura y personal suficiente." }));
     for (const warning of data.avisos) list.append(el("li", { className: "warn", text: warning.mensaje }));
   } catch (error) {
@@ -311,7 +349,7 @@ function renderDetail(instance) {
   }
 
   if (editable) {
-    const add = el("button", { className: "button primary", text: "Agregar reemplazo", attrs: { type: "button" } });
+    const add = el("button", { className: "button green", text: "Agregar reemplazo", attrs: { type: "button" } });
     add.addEventListener("click", () => openExtraDialog(instance));
     detail.append(el("div", { className: "detail-actions" }, add));
   }

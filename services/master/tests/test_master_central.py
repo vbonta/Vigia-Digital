@@ -137,6 +137,9 @@ def test_estado_para_el_servidor_central(master):
     assert alert["id"] == alert_id
     assert alert["room_name"] == "Sala 1" and alert["bed_name"] == "Cama 1"
     assert {"id": "caida_sin_lesion", "label": "Caída sin lesión"} in alert["outcomes"]
+    salas = {room["id"]: room for room in payload["salas"]}
+    assert salas["sala-1"]["nombre"] == "Sala 1"
+    assert set(salas["sala-1"]) == {"id", "nombre", "estado", "estado_nombre", "camaras"}
 
 
 # --- Enlace HTTP con un servidor central de prueba -------------------------------------

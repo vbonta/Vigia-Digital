@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un aviso técnico de la unidad (ámbar; rojo si es crítico). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/warning_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:background="@drawable/notice"
+    android:padding="14dp"
+    android:textAppearance="?attr/textAppearanceBodyMedium"
+    android:textColor="@color/amber_ink" />

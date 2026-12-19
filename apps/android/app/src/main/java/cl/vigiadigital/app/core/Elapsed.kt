@@ -2,10 +2,15 @@ package cl.vigiadigital.app.core
 
 import java.time.Duration
 import java.time.Instant
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 
-/** Textos de tiempo para la pantalla de alerta. */
+/** Textos de tiempo para las pantallas. */
 object Elapsed {
+    private val clock = DateTimeFormatter.ofPattern("HH:mm")
+
     fun since(iso: String?, now: Instant): String {
         val start = parse(iso) ?: return ""
         val seconds = Duration.between(start, now).seconds.coerceAtLeast(0)
@@ -16,8 +21,16 @@ object Elapsed {
         }
     }
 
+    /** La hora local (21:05) de una fecha del servidor, o una raya si no se puede leer. */
+    fun clock(iso: String?, zone: ZoneId = ZoneId.systemDefault()): String =
+        parse(iso)?.atZone(zone)?.format(clock) ?: "—"
+
+    /**
+     * Acepta "2026-12-18T21:00:00.000Z" (maestro) y "2026-12-18T21:00:01.123456+00:00"
+     * (servidor central). OffsetDateTime lee las dos formas en cualquier versión de Android.
+     */
     fun parse(iso: String?): Instant? = try {
-        if (iso.isNullOrBlank()) null else Instant.parse(iso)
+        if (iso.isNullOrBlank()) null else OffsetDateTime.parse(iso).toInstant()
     } catch (e: DateTimeParseException) {
         null
     }

@@ -318,7 +318,7 @@ async def enrollment_form(request: Request) -> Response:
         "alertas sin que nadie inicie sesión.</p>"
         "<form method='post' action='/estacion/registro'>"
         f"<input type='hidden' name='codigo' value='{html.escape(code, quote=True)}'>"
-        "<button type='submit' class='btn primary'>Registrar este equipo</button></form>",
+        "<button type='submit' class='btn blue'>Registrar este equipo</button></form>",
     )
 
 

@@ -71,5 +71,9 @@ class AlarmsTest {
         assertEquals("Hace 2 h 10 min", Elapsed.since("2026-12-18T19:00:00Z", now))
         assertEquals("", Elapsed.since("ayer", now))
         assertEquals("", Elapsed.since(null, now))
+        // El servidor central manda la hora con +00:00 en vez de Z.
+        assertEquals("Hace 1 min", Elapsed.since("2026-12-18T21:09:00.123456+00:00", now))
+        assertEquals("18:05", Elapsed.clock("2026-12-18T21:05:00.000Z", java.time.ZoneId.of("America/Santiago")))
+        assertEquals("—", Elapsed.clock(null))
     }
 }
