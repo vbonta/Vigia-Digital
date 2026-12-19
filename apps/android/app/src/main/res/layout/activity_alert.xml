@@ -1,56 +1,83 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Alerta a pantalla completa, también sobre la pantalla de bloqueo. Roja mientras nadie
+     la tome, cobalto cuando está en atención (el color lo pone AlertActivity). La raíz no
+     lleva id para no chocar con binding.root. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/alarm_red"
+    android:fitsSystemWindows="true"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:paddingStart="24dp"
+    android:paddingTop="16dp"
+    android:paddingEnd="24dp"
+    android:paddingBottom="20dp">
 
     <TextView
         android:id="@+id/unit_name"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:textColor="@color/white"
-        android:textSize="18sp" />
+        android:layout_marginTop="8dp"
+        android:alpha="0.85"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/white" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <ImageView
+        android:id="@+id/state_icon"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_alert" />
 
     <TextView
         android:id="@+id/type"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="16dp"
+        android:fontFamily="@font/fira_sans_semibold"
         android:textColor="@color/white"
-        android:textSize="48sp"
-        android:textStyle="bold" />
+        android:textSize="28sp" />
 
     <TextView
         android:id="@+id/place"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/fira_sans_bold"
         android:gravity="center"
+        android:letterSpacing="-0.02"
         android:textColor="@color/white"
-        android:textSize="32sp" />
+        android:textSize="60sp" />
 
     <TextView
         android:id="@+id/elapsed"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:textColor="@color/white"
-        android:textSize="20sp" />
+        android:background="@drawable/pill"
+        android:fontFeatureSettings="tnum"
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp"
+        android:textAppearance="?attr/textAppearanceTitleSmall"
+        android:textColor="@color/white" />
 
     <TextView
         android:id="@+id/state"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="20dp"
         android:gravity="center"
-        android:textColor="@color/white"
-        android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textAppearance="?attr/textAppearanceTitleMedium"
+        android:textColor="@color/white" />
 
     <TextView
         android:id="@+id/connection_warning"
@@ -58,6 +85,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:gravity="center"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="@color/white"
         android:visibility="gone" />
 
@@ -70,29 +98,32 @@
         android:id="@+id/take_button"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:backgroundTint="@color/white"
         android:minHeight="72dp"
         android:text="@string/take"
         android:textColor="@color/alarm_red"
-        android:textSize="24sp" />
+        android:textSize="22sp"
+        app:backgroundTint="@color/white"
+        app:cornerRadius="20dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/close_button"
         style="@style/Widget.Material3.Button.OutlinedButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:minHeight="56dp"
+        android:layout_marginTop="10dp"
+        android:minHeight="60dp"
         android:text="@string/close_alert"
         android:textColor="@color/white"
-        app:strokeColor="@color/white" />
+        app:cornerRadius="20dp"
+        app:strokeColor="@color/white"
+        app:strokeWidth="1.5dp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/back_button"
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:text="@string/back"
         android:textColor="@color/white" />
 </LinearLayout>

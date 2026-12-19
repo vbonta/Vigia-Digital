@@ -82,30 +82,37 @@ function shiftRange(instance) {
 
 // --- Turno actual ---------------------------------------------------------------------
 
+function initials(name) {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return ((words[0]?.[0] ?? "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase();
+}
+
 function personItem(person, { muted = false } = {}) {
   const item = el("li", { className: muted ? "person muted" : "person" },
+    el("span", { className: "avatar", text: initials(person.nombre), attrs: { "aria-hidden": "true" } }),
     el("span", { className: "person-name", text: person.nombre }));
-  if (person.rol === "jefatura") item.append(el("span", { className: "chip lead", text: "Jefatura de turno" }));
-  if (person.reemplazo) item.append(el("span", { className: "chip", text: "Reemplazo" }));
+  if (person.rol === "jefatura") item.append(el("span", { className: "tag lead", text: "Jefatura de turno" }));
+  if (person.reemplazo) item.append(el("span", { className: "tag", text: "Reemplazo" }));
   return item;
 }
 
 function shiftBlock(instance, { title, muted = false } = {}) {
-  const block = el("div", { className: muted ? "shift-block handover" : "shift-block" });
+  const block = el("div", { className: muted ? "shift handover" : "shift" });
   block.append(el("p", { className: "shift-title" },
-    el("strong", { text: title ?? instance.turno.nombre }),
-    el("span", { text: ` ${shiftRange(instance)} · ${fmt.teamNames(instance)}` })));
+    el("span", { className: "shift-name", text: title ?? instance.turno.nombre }),
+    el("span", { className: "shift-hours num", text: shiftRange(instance) }),
+    el("span", { className: "shift-team", text: fmt.teamNames(instance) })));
   const people = el("ul", { className: "people" });
   if (!instance.personas.length) people.append(el("li", { className: "muted", text: "Nadie asignado" }));
   for (const person of instance.personas) people.append(personItem(person, { muted }));
   block.append(people);
   if (instance.ausentes.length) {
     block.append(el("p", {
-      className: "absent small",
+      className: "absent",
       text: "Ausentes: " + instance.ausentes.map((a) => `${a.persona.nombre} (${a.ausencia.tipo_nombre})`).join(", "),
     }));
   }
-  if (!muted && instance.sin_jefatura) block.append(el("p", { className: "warn-text", text: "⚠ Este turno no tiene jefatura." }));
+  if (!muted && instance.sin_jefatura) block.append(el("p", { className: "warn-line", text: "Este turno no tiene jefatura." }));
   return block;
 }
 
@@ -118,17 +125,18 @@ function renderCurrent(data) {
   $("now-when").textContent = data.otro_momento
     ? ctx.formats.dateTime.format(new Date(data.en))
     : `Actualizado a las ${ctx.formats.time.format(new Date(data.ahora))}`;
+  $("now-when").classList.add("num");
   $("moment-reset").hidden = !data.otro_momento;
 
   if (data.planilla_vacia) {
     body.append(el("p", { className: "muted", text: "Esta unidad aún no tiene planilla. Se carga con «vigia-central planilla cargar»." }));
   } else if (!data.turnos.length && !data.entrega.length) {
-    body.append(el("p", { className: "warn-text", text: "⚠ Nadie de turno en este momento según la planilla." }));
+    body.append(el("p", { className: "warn-line", text: "Nadie de turno en este momento según la planilla." }));
   }
   for (const instance of data.turnos) body.append(shiftBlock(instance));
   for (const instance of data.entrega) {
     const until = ctx.formats.time.format(new Date(data.entrega_hasta));
-    body.append(shiftBlock(instance, { title: `En entrega hasta las ${until}: ${instance.turno.nombre}`, muted: true }));
+    body.append(shiftBlock(instance, { title: `${instance.turno.nombre}, en entrega hasta las ${until}`, muted: true }));
   }
   if (!data.otro_momento && data.turnos.length) {
     body.prepend(el("p", { className: "on-duty-count", text: `${data.personas} ${data.personas === 1 ? "persona recibe" : "personas reciben"} las alertas` }));
@@ -145,7 +153,7 @@ function tick() {
   }
   const next = Date.parse(data.proximo_cambio);
   $("now-next").textContent =
-    `Próximo cambio: ${ctx.formats.time.format(new Date(next))} (en ${fmt.durationText(Math.max(0, next - serverNow()))})`;
+    `Próximo cambio a las ${ctx.formats.time.format(new Date(next))}, en ${fmt.durationText(Math.max(0, next - serverNow()))}`;
 }
 
 async function loadCurrent() {
@@ -167,8 +175,8 @@ async function loadCoverage() {
   try {
     const data = await ctx.api(unitPath(`cobertura?dias=${COVERAGE_DAYS}`));
     list.replaceChildren();
-    if (!data.avisos.length) list.append(el("li", { className: "ok-text", text: "✓ Todos los turnos tienen jefatura y personal suficiente." }));
-    for (const warning of data.avisos) list.append(el("li", { className: "warn-text", text: `⚠ ${warning.mensaje}` }));
+    if (!data.avisos.length) list.append(el("li", { className: "ok", text: "Todos los turnos tienen jefatura y personal suficiente." }));
+    for (const warning of data.avisos) list.append(el("li", { className: "warn", text: warning.mensaje }));
   } catch (error) {
     if (error.status !== 401) failed(error);
   }
@@ -197,7 +205,7 @@ function renderCalendar(data) {
   const head = el("tr", {}, el("th", { text: "Día", attrs: { scope: "col" } }));
   for (const tipo of data.tipos) {
     head.append(el("th", { attrs: { scope: "col" } }, el("span", { text: tipo.nombre }),
-      el("span", { className: "muted small", text: ` ${tipo.inicio}–${tipo.termino}` })));
+      el("span", { className: "muted num", text: ` ${tipo.inicio}–${tipo.termino}` })));
   }
   $("cal-head").replaceChildren(head);
 
@@ -207,7 +215,7 @@ function renderCalendar(data) {
   for (const row of fmt.calendarRows(data)) {
     const tr = el("tr", { className: row.day === data.hoy ? "today" : "" });
     const label = el("th", { attrs: { scope: "row" } }, el("span", { text: ctx.formats.dayShort.format(fmt.dayDate(row.day)) }));
-    if (row.day === data.hoy) label.append(el("span", { className: "chip today-chip", text: "Hoy" }));
+    if (row.day === data.hoy) label.append(el("span", { className: "tag lead today-tag", text: "Hoy" }));
     tr.append(label);
     for (const instance of row.cells) {
       const td = el("td");
@@ -220,8 +228,8 @@ function renderCalendar(data) {
         },
         el("span", { className: "cell-team", text: fmt.teamNames(instance) }),
         el("span", { className: "cell-count", text: `${instance.personas.length} ${instance.personas.length === 1 ? "persona" : "personas"}` }));
-        if (current) button.append(el("span", { className: "chip now-chip", text: "Ahora" }));
-        for (const warning of fmt.warningsOf(instance, { past })) button.append(el("span", { className: "chip warn", text: `⚠ ${warning}` }));
+        if (current) button.append(el("span", { className: "tag now", text: "Ahora" }));
+        for (const warning of fmt.warningsOf(instance, { past })) button.append(el("span", { className: "tag warn", text: warning }));
         button.addEventListener("click", () => {
           ctx.selectedKey = instance.clave;
           for (const other of body.querySelectorAll(".cell.selected")) other.classList.remove("selected");
@@ -230,7 +238,7 @@ function renderCalendar(data) {
         });
         td.append(button);
       } else {
-        td.append(el("span", { className: "muted small", text: "—" }));
+        td.append(el("span", { className: "muted", text: "—" }));
       }
       tr.append(td);
     }
@@ -247,10 +255,9 @@ function renderDetail(instance) {
   const detail = $("cal-detail");
   const ended = Date.parse(instance.termino) <= serverNow();
   const editable = canEdit() && !ended;
-  detail.replaceChildren(
-    el("h2", { text: `${instance.turno.nombre} · ${ctx.formats.dayLong.format(fmt.dayDate(instance.dia))}` }),
-    el("p", { className: "muted", text: `${shiftRange(instance)} · ${fmt.teamNames(instance)}${ended ? " · ya terminó" : ""}` }),
-  );
+  detail.replaceChildren(el("header", { className: "box-head" },
+    el("h2", { text: `${instance.turno.nombre}, ${ctx.formats.dayLong.format(fmt.dayDate(instance.dia))}` }),
+    el("p", { className: "muted", text: `${shiftRange(instance)}, ${fmt.teamNames(instance)}${ended ? ". Ya terminó." : ""}` })));
 
   const people = el("ul", { className: "rows" });
   for (const person of instance.personas) {
@@ -277,7 +284,7 @@ function renderDetail(instance) {
     }
     people.append(row);
   }
-  if (!instance.personas.length) people.append(el("li", { className: "muted", text: "Nadie asignado" }));
+  if (!instance.personas.length) people.append(el("li", { className: "empty", text: "Nadie asignado" }));
   detail.append(el("h3", { text: "En el turno" }), people);
 
   if (instance.ausentes.length) {
@@ -287,8 +294,10 @@ function renderDetail(instance) {
         ? ctx.formats.dayShort.format(fmt.dayDate(ausencia.desde))
         : `${ctx.formats.dayShort.format(fmt.dayDate(ausencia.desde))} al ${ctx.formats.dayShort.format(fmt.dayDate(ausencia.hasta))}`;
       const row = el("li", { className: "person muted" },
+        el("span", { className: "avatar", text: initials(persona.nombre), attrs: { "aria-hidden": "true" } }),
         el("span", { className: "person-name", text: persona.nombre }),
-        el("span", { className: "chip", text: `${ausencia.tipo_nombre} · ${range}` }));
+        el("span", { className: "tag", text: ausencia.tipo_nombre }),
+        el("span", { className: "muted small", text: range }));
       if (canEdit()) {
         row.append(el("span", { className: "row-actions" }, confirmButton("Quitar ausencia", "¿Quitar? Confirma", async () => {
           await ctx.api(unitPath(`ausencias/${ausencia.id}`), { method: "DELETE" });
@@ -320,7 +329,7 @@ async function openExtraDialog(instance) {
   const candidates = fmt.replacementCandidates(staff, instance);
   const select = $("extra-person");
   select.replaceChildren(...candidates.map((p) =>
-    el("option", { text: p.equipo_nombre ? `${p.nombre} · ${p.equipo_nombre}` : `${p.nombre} · sin equipo`, attrs: { value: p.id } })));
+    el("option", { text: p.equipo_nombre ? `${p.nombre} (${p.equipo_nombre})` : `${p.nombre} (sin equipo)`, attrs: { value: p.id } })));
   $("extra-shift").textContent =
     `${instance.turno.nombre} del ${ctx.formats.dayLong.format(fmt.dayDate(instance.dia))} (${shiftRange(instance)})`;
   $("extra-role").value = "personal";
@@ -360,14 +369,15 @@ async function loadAbsences() {
   try {
     const absences = await ctx.api(unitPath("ausencias"));
     list.replaceChildren();
-    if (!absences.length) list.append(el("li", { className: "muted", text: "No hay ausencias registradas desde hoy." }));
+    if (!absences.length) list.append(el("li", { className: "empty", text: "No hay ausencias registradas desde hoy." }));
     for (const a of absences) {
       const range = a.desde === a.hasta
         ? ctx.formats.dayShort.format(fmt.dayDate(a.desde))
         : `${ctx.formats.dayShort.format(fmt.dayDate(a.desde))} al ${ctx.formats.dayShort.format(fmt.dayDate(a.hasta))}`;
       const row = el("li", { className: "person" },
+        el("span", { className: "avatar", text: initials(a.persona.nombre), attrs: { "aria-hidden": "true" } }),
         el("span", { className: "person-name", text: a.persona.nombre }),
-        el("span", { className: "chip", text: a.tipo_nombre }),
+        el("span", { className: "tag", text: a.tipo_nombre }),
         el("span", { className: "muted small", text: range }));
       if (canEdit()) {
         row.append(el("span", { className: "row-actions" }, confirmButton("Quitar", "¿Quitar? Confirma", async () => {
@@ -394,7 +404,7 @@ async function prepareAbsenceForm() {
     return;
   }
   $("absence-person").replaceChildren(...staff.map((p) =>
-    el("option", { text: p.equipo_nombre ? `${p.nombre} · ${p.equipo_nombre}` : p.nombre, attrs: { value: p.id } })));
+    el("option", { text: p.equipo_nombre ? `${p.nombre} (${p.equipo_nombre})` : p.nombre, attrs: { value: p.id } })));
   $("absence-kind").replaceChildren(...fmt.ABSENCE_KINDS.map(([value, label]) => el("option", { text: label, attrs: { value } })));
   const today = ctx.calendar?.hoy ?? ctx.calendarStart;
   $("absence-from").value = today;
@@ -430,8 +440,8 @@ function changeSummary(entry) {
   const d = entry.detalle ?? {};
   const dayText = (iso) => ctx.formats.dayShort.format(fmt.dayDate(iso));
   if (entry.accion === "planilla.cargada") return `${d.personas ?? "?"} personas, ${(d.equipos ?? []).length} equipos`;
-  if (d.desde) return `${d.persona} · ${d.tipo} · ${d.desde === d.hasta ? dayText(d.desde) : `${dayText(d.desde)} al ${dayText(d.hasta)}`}`;
-  if (d.dia) return `${d.persona} · turno ${d.turno} del ${dayText(d.dia)}`;
+  if (d.desde) return `${d.persona}, ${d.tipo}, ${d.desde === d.hasta ? dayText(d.desde) : `${dayText(d.desde)} al ${dayText(d.hasta)}`}`;
+  if (d.dia) return `${d.persona}, turno ${d.turno} del ${dayText(d.dia)}`;
   return "";
 }
 
@@ -441,11 +451,11 @@ async function loadChanges() {
   try {
     const entries = await ctx.api(unitPath("cambios"));
     list.replaceChildren(...entries.map((entry) => el("li", { className: "change" },
-      el("span", { className: "muted small", text: ctx.formats.dateTime.format(new Date(entry.en)) }),
-      el("strong", { text: entry.accion_nombre }),
-      el("span", { text: changeSummary(entry) }),
-      el("span", { className: "muted small", text: `por ${entry.quien}` }))));
-    if (!entries.length) list.append(el("li", { className: "muted", text: "Sin cambios todavía." }));
+      el("time", { className: "num", text: ctx.formats.dateTime.format(new Date(entry.en)), attrs: { datetime: entry.en } }),
+      el("span", { className: "what", text: entry.accion_nombre }),
+      el("span", { className: "who", text: entry.quien }),
+      el("span", { className: "summary", text: changeSummary(entry) }))));
+    if (!entries.length) list.append(el("li", { className: "change empty", text: "Sin cambios todavía." }));
   } catch (error) {
     if (error.status !== 401) failed(error);
   }

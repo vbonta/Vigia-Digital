@@ -50,6 +50,7 @@ log = logging.getLogger(__name__)
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("font/woff", ".woff")
 
 STATIC_DIR = Path(__file__).parent / "static"
 MAX_TOKEN_LENGTH = 16_384

@@ -110,9 +110,10 @@ class AlertActivity : AppCompatActivity() {
         val color = if (alert.isOpen) R.color.alarm_red else R.color.taken_blue
         binding.root.setBackgroundColor(ContextCompat.getColor(this, color))
         binding.unitName.text = unit.name
-        binding.type.text = alert.typeName.uppercase()
+        binding.stateIcon.setImageResource(if (alert.isOpen) R.drawable.ic_alert else R.drawable.ic_person)
+        binding.type.text = alert.typeName
         binding.place.text = alert.place
-        binding.state.text = if (alert.isTaken) "En atención · ${alert.takenBy ?: ""}" else "SIN TOMAR"
+        binding.state.text = if (alert.isTaken) "En atención: ${alert.takenBy ?: ""}" else "Nadie la ha tomado"
         val connected = ui.connection == Connection.CONNECTED && unit.connected
         binding.connectionWarning.visibility = if (connected) View.GONE else View.VISIBLE
         binding.connectionWarning.text = "Sin conexión con la unidad: no se puede actuar desde aquí. Ve a la estación."

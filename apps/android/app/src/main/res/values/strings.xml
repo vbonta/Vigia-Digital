@@ -3,11 +3,15 @@
     <string name="app_name">Vigía Digital</string>
     <string name="alerts_title">Alertas</string>
     <string name="no_alerts">Sin alertas activas</string>
+    <string name="no_alerts_detail">Si alguien se cae, el teléfono suena aunque esté en silencio.</string>
     <string name="permissions_title">Para que la alarma funcione</string>
+    <string name="permissions_detail">Sin estos permisos, la alarma puede no sonar ni aparecer a tiempo.</string>
     <string name="allow_notifications">Permitir notificaciones</string>
     <string name="allow_full_screen">Permitir alarma a pantalla completa</string>
     <string name="allow_battery">Excluir del ahorro de batería</string>
-    <string name="take">TOMAR</string>
+    <string name="login">Iniciar sesión</string>
+    <string name="logout">Cerrar sesión</string>
+    <string name="take">Tomar</string>
     <string name="close_alert">Cerrar alerta…</string>
     <string name="back">Volver</string>
     <string name="how_did_it_end">¿Cómo terminó?</string>

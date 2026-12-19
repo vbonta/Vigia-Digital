@@ -44,6 +44,7 @@ log = logging.getLogger(__name__)
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("font/woff", ".woff")
 
 STATIC_DIR = Path(__file__).parent / "static"
 COOKIE = "vigia_estacion"
@@ -278,14 +279,25 @@ def _json(master: Master) -> str:
 # --- Registro de estaciones -----------------------------------------------------------
 
 
+MARK_SVG = (
+    "<svg class='mark' viewBox='0 0 48 48' aria-hidden='true'>"
+    "<path d='M40 24A16 16 0 1 1 24 8' fill='none' stroke='currentColor' stroke-width='3.5' "
+    "stroke-linecap='round' opacity='.45'/>"
+    "<circle cx='24' cy='24' r='9.5' fill='none' stroke='currentColor' stroke-width='3.5'/>"
+    "<circle cx='24' cy='24' r='4' fill='currentColor'/></svg>"
+)
+
+
 def _page(title: str, body: str, status: int = 200) -> HTMLResponse:
     return HTMLResponse(
         "<!doctype html><html lang='es'><head><meta charset='utf-8'>"
         "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-        f"<title>{html.escape(title)}</title><link rel='stylesheet' href='/static/panel.css'>"
+        "<meta name='color-scheme' content='light dark'>"
+        f"<title>{html.escape(title)} · Vigía Digital</title>"
+        "<link rel='stylesheet' href='/static/panel.css'>"
         "<link rel='icon' href='/static/favicon.svg' type='image/svg+xml'>"
-        f"</head><body class='page'><main class='page-card'><h1>{html.escape(title)}</h1>"
-        f"{body}</main></body></html>",
+        f"</head><body class='page'><main class='page-card'>{MARK_SVG}"
+        f"<h1>{html.escape(title)}</h1>{body}</main></body></html>",
         status_code=status,
         headers={"Cache-Control": "no-store"},
     )
@@ -306,7 +318,7 @@ async def enrollment_form(request: Request) -> Response:
         "alertas sin que nadie inicie sesión.</p>"
         "<form method='post' action='/estacion/registro'>"
         f"<input type='hidden' name='codigo' value='{html.escape(code, quote=True)}'>"
-        "<button type='submit' class='primary'>Registrar este equipo</button></form>",
+        "<button type='submit' class='btn primary'>Registrar este equipo</button></form>",
     )
 
 

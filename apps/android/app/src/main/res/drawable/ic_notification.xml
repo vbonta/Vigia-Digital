@@ -1,11 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Ojo estilizado: un anillo con un punto. Blanco puro, como piden los íconos de notificación. -->
+<!-- La marca en blanco puro, como piden los íconos de notificación. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
     <path
+        android:pathData="M20.8,12A8.8,8.8 0,1 1,12 3.2"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M12,6.8a5.2,5.2 0,1 1,0 10.4a5.2,5.2 0,1 1,0 -10.4z"
+        android:strokeWidth="2"
+        android:strokeColor="#FFFFFFFF" />
+    <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M12,2a10,10 0,1 1,0 20a10,10 0,1 1,0 -20zM12,5a7,7 0,1 0,0 14a7,7 0,1 0,0 -14zM12,9a3,3 0,1 1,0 6a3,3 0,1 1,0 -6z" />
+        android:pathData="M12,9.8a2.2,2.2 0,1 1,0 4.4a2.2,2.2 0,1 1,0 -4.4z" />
 </vector>

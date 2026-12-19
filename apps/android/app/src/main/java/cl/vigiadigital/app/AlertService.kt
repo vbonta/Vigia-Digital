@@ -235,13 +235,14 @@ class AlertService : Service() {
             this, 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val text = if (ringing.size > 1) {
-            "${ringing.size} alertas sin tomar · ${shown.unit.name}"
+            "${ringing.size} alertas sin tomar, ${shown.unit.name}"
         } else {
-            "Sin tomar · ${shown.unit.name}"
+            "Nadie la ha tomado, ${shown.unit.name}"
         }
         val notification = NotificationCompat.Builder(this, VigiaApp.CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("${shown.alert.typeName}: ${shown.alert.place}")
+            .setColor(ContextCompat.getColor(this, R.color.alarm_red))
             .setContentText(text)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -279,6 +280,7 @@ class AlertService : Service() {
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(text)
+            .setColor(ContextCompat.getColor(this, R.color.vigia_blue))
             .setOngoing(true)
             .setContentIntent(openApp)
             .addAction(0, "Dejar de recibir", stop)

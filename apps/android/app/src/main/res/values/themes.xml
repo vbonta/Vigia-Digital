@@ -1,6 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Vigia" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/vigia_blue</item>
+        <item name="colorPrimary">@color/cobalt</item>
+        <item name="colorOnPrimary">@color/on_cobalt</item>
+        <item name="colorPrimaryContainer">@color/cobalt_soft</item>
+        <item name="colorOnPrimaryContainer">@color/ink</item>
+        <item name="colorSecondary">@color/cobalt</item>
+        <item name="colorOnSecondary">@color/on_cobalt</item>
+        <item name="colorSecondaryContainer">@color/cobalt_soft</item>
+        <item name="colorOnSecondaryContainer">@color/ink</item>
+        <item name="colorTertiary">@color/cobalt</item>
+        <item name="colorOnTertiary">@color/on_cobalt</item>
+        <item name="colorError">@color/alarm_red</item>
+        <item name="colorOnError">@color/white</item>
+        <item name="android:colorBackground">@color/snow</item>
+        <item name="colorOnBackground">@color/ink</item>
+        <item name="colorSurface">@color/paper</item>
+        <item name="colorOnSurface">@color/ink</item>
+        <item name="colorSurfaceVariant">@color/snow_2</item>
+        <item name="colorOnSurfaceVariant">@color/ink_2</item>
+        <item name="colorSurfaceContainerLowest">@color/paper</item>
+        <item name="colorSurfaceContainerLow">@color/paper</item>
+        <item name="colorSurfaceContainer">@color/paper</item>
+        <item name="colorSurfaceContainerHigh">@color/paper</item>
+        <item name="colorSurfaceContainerHighest">@color/snow_2</item>
+        <item name="colorOutline">@color/line</item>
+        <item name="colorOutlineVariant">@color/line</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/light_bars</item>
+
+        <!-- Fira Sans, la misma letra de la estación y el panel. -->
+        <item name="android:fontFamily">@font/fira_sans</item>
+        <item name="fontFamily">@font/fira_sans</item>
+        <item name="textAppearanceHeadlineLarge">@style/TextAppearance.Vigia.HeadlineLarge</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.Vigia.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.Vigia.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.Vigia.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.Vigia.TitleMedium</item>
+        <item name="textAppearanceTitleSmall">@style/TextAppearance.Vigia.TitleSmall</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.Vigia.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.Vigia.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.Vigia.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.Vigia.LabelLarge</item>
+        <item name="textAppearanceLabelMedium">@style/TextAppearance.Vigia.LabelMedium</item>
+        <item name="textAppearanceLabelSmall">@style/TextAppearance.Vigia.LabelSmall</item>
+    </style>
+
+    <!-- Pantalla de alerta: fondo rojo (o cobalto si ya la tomaron), íconos claros arriba. -->
+    <style name="Theme.Vigia.Alarm">
+        <item name="android:windowBackground">@color/alarm_red</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="TextAppearance.Vigia.HeadlineLarge" parent="TextAppearance.Material3.HeadlineLarge">
+        <item name="android:fontFamily">@font/fira_sans_semibold</item>
+        <item name="fontFamily">@font/fira_sans_semibold</item>
+    </style>
+    <style name="TextAppearance.Vigia.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:fontFamily">@font/fira_sans_semibold</item>
+        <item name="fontFamily">@font/fira_sans_semibold</item>
+    </style>
+    <style name="TextAppearance.Vigia.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="android:fontFamily">@font/fira_sans_semibold</item>
+        <item name="fontFamily">@font/fira_sans_semibold</item>
+    </style>
+    <style name="TextAppearance.Vigia.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:fontFamily">@font/fira_sans_semibold</item>
+        <item name="fontFamily">@font/fira_sans_semibold</item>
+    </style>
+    <style name="TextAppearance.Vigia.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:fontFamily">@font/fira_sans_semibold</item>
+        <item name="fontFamily">@font/fira_sans_semibold</item>
+    </style>
+    <style name="TextAppearance.Vigia.TitleSmall" parent="TextAppearance.Material3.TitleSmall">
+        <item name="android:fontFamily">@font/fira_sans_medium</item>
+        <item name="fontFamily">@font/fira_sans_medium</item>
+    </style>
+    <style name="TextAppearance.Vigia.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:fontFamily">@font/fira_sans_regular</item>
+        <item name="fontFamily">@font/fira_sans_regular</item>
+    </style>
+    <style name="TextAppearance.Vigia.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="android:fontFamily">@font/fira_sans_regular</item>
+        <item name="fontFamily">@font/fira_sans_regular</item>
+    </style>
+    <style name="TextAppearance.Vigia.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:fontFamily">@font/fira_sans_regular</item>
+        <item name="fontFamily">@font/fira_sans_regular</item>
+    </style>
+    <style name="TextAppearance.Vigia.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:fontFamily">@font/fira_sans_medium</item>
+        <item name="fontFamily">@font/fira_sans_medium</item>
+    </style>
+    <style name="TextAppearance.Vigia.LabelMedium" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:fontFamily">@font/fira_sans_medium</item>
+        <item name="fontFamily">@font/fira_sans_medium</item>
+    </style>
+    <style name="TextAppearance.Vigia.LabelSmall" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:fontFamily">@font/fira_sans_medium</item>
+        <item name="fontFamily">@font/fira_sans_medium</item>
     </style>
 </resources>

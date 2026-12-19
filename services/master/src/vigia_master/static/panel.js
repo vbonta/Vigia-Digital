@@ -57,6 +57,53 @@ function h(tag, attrs = {}, ...children) {
   return node;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+const ICONS = {
+  check: [["path", { d: "M5 12.5l4.5 4.5L19 7.5" }]],
+  warn: [["path", { d: "M12 3.8L2.9 19.6h18.2z" }], ["path", { d: "M12 9.6v4.4" }],
+    ["circle", { cx: "12", cy: "16.9", r: "1.25", class: "solid" }]],
+  cross: [["path", { d: "M7 7l10 10M17 7L7 17" }]],
+  dash: [["path", { d: "M7 12h10" }]],
+  person: [["circle", { cx: "12", cy: "8", r: "3.6" }], ["path", { d: "M4.8 20c1.2-3.7 4-5.6 7.2-5.6s6 1.9 7.2 5.6" }]],
+  sound: [["path", { d: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z" }], ["path", { d: "M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2" }]],
+  mute: [["path", { d: "M4 9.5h3.5L12 5.5v13l-4.5-4H4z" }], ["path", { d: "M16 9.5l5 5M21 9.5l-5 5" }]],
+  plug: [["path", { d: "M9 4v5M15 4v5M6.5 9h11v2.5a5.5 5.5 0 0 1-11 0zM12 17v3.5" }]],
+  lock: [["rect", { x: "5", y: "10.5", width: "14", height: "10", rx: "2.5" }], ["path", { d: "M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" }]],
+};
+
+/** Ícono SVG decorativo (el texto de al lado dice lo mismo). */
+function icon(name) {
+  const node = document.createElementNS(SVG, "svg");
+  node.setAttribute("viewBox", "0 0 24 24");
+  node.setAttribute("class", "icon");
+  node.setAttribute("aria-hidden", "true");
+  for (const [tag, attrs] of ICONS[name]) {
+    const part = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attrs)) part.setAttribute(key, value);
+    node.append(part);
+  }
+  return node;
+}
+
+/** La marca de Vigía Digital: punto, anillo y arco. */
+function mark() {
+  const node = document.createElementNS(SVG, "svg");
+  node.setAttribute("viewBox", "0 0 48 48");
+  node.setAttribute("class", "mark");
+  node.setAttribute("aria-hidden", "true");
+  const parts = [
+    ["path", { class: "arc", d: "M40 24A16 16 0 1 1 24 8", fill: "none", stroke: "currentColor", "stroke-width": "3.5", "stroke-linecap": "round" }],
+    ["circle", { cx: "24", cy: "24", r: "9.5", fill: "none", stroke: "currentColor", "stroke-width": "3.5" }],
+    ["circle", { cx: "24", cy: "24", r: "4", fill: "currentColor" }],
+  ];
+  for (const [tag, attrs] of parts) {
+    const part = document.createElementNS(SVG, tag);
+    for (const [key, value] of Object.entries(attrs)) part.setAttribute(key, value);
+    node.append(part);
+  }
+  return node;
+}
+
 // --- Conexión en vivo ---------------------------------------------------------------
 
 function connect() {
@@ -121,20 +168,18 @@ function render() {
   if (state) {
     $("unit-name").textContent = state.unit.name;
     const summary = coverageSummary(state.rooms);
-    $("coverage-summary").replaceChildren(
-      h("strong", {}, `${summary.watched} de ${summary.total}`),
-      " salas vigiladas",
-      summary.problems ? ` · ${summary.problems} con problemas` : "",
-    );
+    const note = $("coverage-summary");
+    note.textContent = `${summary.watched} de ${summary.total} vigiladas`;
+    note.className = `side-note num${summary.problems ? " warn" : ""}`;
     const warnings = [...state.warnings];
     if (sound.blocked) {
       warnings.unshift({ level: "critica", text: "El sonido está desactivado en esta pantalla. " +
         "Toca en cualquier parte para activarlo." });
     }
     $("warnings").replaceChildren(
-      ...warnings.map((w) => h("div", { class: `warning ${w.level}` }, w.text)),
+      ...warnings.map((w) => h("div", { class: `warning ${w.level}` }, icon("warn"), h("span", {}, w.text))),
     );
-    renderAlerts(state, t);
+    renderAlerts(state, t, summary);
     renderRooms(state);
     $("closed").replaceChildren(...state.closed.slice(0, 8).map(closedItem));
   }
@@ -145,15 +190,18 @@ function render() {
   document.body.classList.toggle("alarm-medium", level === Alarm.MEDIUM);
   const open = state?.alerts.filter((a) => a.status === "abierta") ?? [];
   document.title = open.length
-    ? `(${open.length}) ${open[0].type_label.toUpperCase()} · ${open[0].room_name}`
+    ? `(${open.length}) ${open[0].type_label} · ${open[0].room_name}`
     : "Vigía Digital · Estación";
 }
 
 function renderOverlay() {
   const overlay = $("overlay");
   let content = null;
+  let kind = "bad";
   if (app.unregistered) {
+    kind = "info";
     content = h("div", { class: "box" },
+      h("span", { class: "badge" }, icon("lock")),
       h("h1", {}, "Este equipo no está registrado"),
       h("p", {}, "Para mostrar las alertas de la unidad, Informática debe registrarlo como " +
         "estación con el comando «vigia-master estacion registrar»."));
@@ -161,99 +209,115 @@ function renderOverlay() {
              && Date.now() - app.disconnectedSince > OVERLAY_AFTER_MS) {
     const since = formatClock(new Date(app.disconnectedSince + app.offset).toISOString());
     content = h("div", { class: "box" },
+      h("span", { class: "badge" }, icon("plug")),
       h("h1", {}, "Sin conexión con el nodo maestro"),
       h("p", {}, `Desde las ${since}. Las alertas no se están mostrando en esta pantalla.`),
       h("p", {}, "Reintentando… Si no se resuelve en un minuto, avisa a Informática."));
   }
   overlay.hidden = content === null;
-  overlay.className = `overlay${content ? " bad" : ""}`;
+  overlay.className = `overlay ${kind}`;
   overlay.replaceChildren(...(content ? [content] : []));
 }
 
 function renderConnection() {
   const chip = $("connection");
-  chip.textContent = app.connected ? "En línea" : "Sin conexión";
-  chip.className = `chip ${app.connected ? "ok" : "bad"}`;
+  chip.replaceChildren(h("span", { class: "dot", "aria-hidden": "true" }), app.connected ? "En línea" : "Sin conexión");
+  chip.className = `signal${app.connected ? "" : " bad"}`;
 }
 
 function renderSoundStatus() {
   const chip = $("sound-status");
   const blocked = sound.blocked;
-  chip.textContent = blocked ? "Sonido desactivado: toca para activar" : "Sonido activo";
-  chip.className = `chip ${blocked ? "bad" : "ok"}`;
+  chip.replaceChildren(icon(blocked ? "mute" : "sound"), blocked ? "Sonido desactivado: toca para activar" : "Sonido activo");
+  chip.className = `signal${blocked ? " bad" : ""}`;
 }
 
-function renderAlerts(state, t) {
+function renderAlerts(state, t, summary) {
   const container = $("alerts");
   if (state.alerts.length === 0) {
+    container.className = "alerts quiet";
+    const problems = summary.problems === 1 ? "1 sala con problemas" : `${summary.problems} salas con problemas`;
     container.replaceChildren(h("div", { class: "calm" },
-      h("span", { class: "mark", "aria-hidden": "true" }, "✓"),
-      h("strong", {}, "Sin alertas activas"),
-      h("span", {}, "Las alertas aparecen aquí con sonido y luz.")));
+      mark(),
+      h("h2", {}, "Sin alertas activas"),
+      h("p", {}, `${summary.watched} de ${summary.total} salas vigiladas. Si alguien se cae, la alerta aparece aquí con sonido.`),
+      summary.problems ? h("p", { class: "warn" }, `${problems}: revisa el panel de salas.`) : null));
     return;
   }
-  container.replaceChildren(...state.alerts.map((alert) => alertCard(alert, state, t)));
+  // Primero lo que nadie ha tomado (caídas antes que riesgo, la más antigua arriba);
+  // las que ya están en atención van abajo y más compactas.
+  const rank = (alert) => (alert.status === "abierta" ? 0 : 2) + (alert.type === "fall" ? 0 : 1);
+  const alerts = [...state.alerts].sort((a, b) =>
+    rank(a) - rank(b) || Date.parse(a.opened_at) - Date.parse(b.opened_at));
+  const open = alerts.filter((alert) => alert.status === "abierta").length;
+  container.className = `alerts ${alerts.length === 1 && open === 1 ? "single" : open > 1 ? "many" : "pair"}`;
+  container.replaceChildren(...alerts.map((alert) => alertCard(alert, state, t)));
 }
 
 function alertCard(alert, state, t) {
   const overdue = isOverdue(alert, t, state.settings.escalate_sound_after_s);
-  const repeats = alert.event_count > 1 ? ` · ${repeatsText(alert.event_count)}` : "";
-  let meta;
+  const pending = needsClosing(alert, t, state.settings.remind_close_after_min);
+  const open = alert.status === "abierta";
+  const meta = [];
   let actions;
-  if (alert.status === "abierta") {
-    meta = overdue ? `Sin tomar · más de ${Math.round(state.settings.escalate_sound_after_s / 60)} min` : "Sin tomar";
+  if (open) {
+    const minutes = Math.round(state.settings.escalate_sound_after_s / 60);
+    meta.push(h("p", { class: "alert-meta" }, overdue ? `Nadie la ha tomado en más de ${minutes} min` : "Nadie la ha tomado"));
     actions = [
-      h("button", { class: "primary", type: "button", onclick: () => openDialog("take", alert.id) }, "Voy"),
-      h("button", { class: "secondary", type: "button", onclick: () => openDialog("close", alert.id) }, "Cerrar"),
+      h("button", { class: "btn primary big", type: "button", onclick: () => openDialog("take", alert.id) }, "Voy"),
+      h("button", { class: "btn secondary", type: "button", onclick: () => openDialog("close", alert.id) }, "Cerrar"),
     ];
   } else {
-    meta = `Tomada por ${alert.taken_by_name} ${formatElapsed(alert.taken_at, t)}`;
-    if (needsClosing(alert, t, state.settings.remind_close_after_min)) {
-      meta += " · falta cerrarla";
-    }
+    meta.push(h("p", { class: "alert-meta" }, `${alert.taken_by_name} la tomó ${formatElapsed(alert.taken_at, t)}`));
+    if (pending) meta.push(h("p", { class: "alert-meta reminder" }, "Falta cerrarla con su resultado"));
     actions = [
-      h("button", { class: "primary", type: "button", onclick: () => openDialog("close", alert.id) },
+      h("button", { class: "btn primary", type: "button", onclick: () => openDialog("close", alert.id) },
         "Cerrar con resultado"),
     ];
   }
-  const pending = needsClosing(alert, t, state.settings.remind_close_after_min);
-  const classes = `alert-card ${alert.type} ${alert.status}${overdue ? " overdue" : ""}${pending ? " pending-close" : ""}`;
-  return h("article", { class: classes },
+  if (alert.event_count > 1) meta.push(h("p", { class: "alert-meta" }, `La detección ${repeatsText(alert.event_count)}`));
+  const label = open ? alert.type_label : `${alert.type_label}, en atención`;
+  const classes = `alert ${alert.type} ${alert.status}${overdue ? " overdue" : ""}${pending ? " pending-close" : ""}`;
+  return h("article", { class: classes, "aria-label": `${label}: ${alert.room_name}` },
     h("div", { class: "alert-head" },
-      h("span", { class: "alert-type" }, alert.type_label.toUpperCase()),
-      h("span", { class: "alert-elapsed" }, formatElapsed(alert.opened_at, t))),
-    h("div", { class: "alert-place" },
-      alert.room_name,
-      alert.bed_name ? h("span", { class: "bed" }, ` · ${alert.bed_name}`) : null),
-    h("div", { class: "alert-meta" }, meta + repeats),
+      icon(open ? "warn" : "person"),
+      h("span", {}, label),
+      h("span", { class: "alert-elapsed num" }, formatElapsed(alert.opened_at, t))),
+    h("div", { class: "alert-where" },
+      h("span", { class: "alert-room" }, alert.room_name),
+      alert.bed_name ? h("span", { class: "alert-bed" }, alert.bed_name) : null),
+    h("div", {}, meta),
     h("div", { class: "alert-actions" }, actions));
 }
+
+const ROOM_ICONS = { vigilada: "check", degradada: "warn", sin_cobertura: "cross", sin_camara: "dash" };
 
 function renderRooms(state) {
   const tiles = state.rooms.map((room) => {
     const cameras = room.cameras.length;
-    const detail = cameras > 1 ? `${room.state_label} · ${cameras} cámaras` : room.state_label;
+    const detail = cameras > 1 ? `${room.state_label}, ${cameras} cámaras` : room.state_label;
     let badge = null;
     let extra = "";
     if (room.alert_status === "abierta") {
-      badge = h("span", { class: "room-alert" }, "Alerta activa");
+      badge = h("span", { class: "room-badge" }, icon("warn"), "Alerta activa");
       extra = " with-alert";
     } else if (room.alert_status === "tomada") {
-      badge = h("span", { class: "room-attention" }, `En atención · ${room.attended_by}`);
+      badge = h("span", { class: "room-badge" }, icon("person"), room.attended_by);
       extra = " with-attention";
     }
     return h("div", { class: `room ${room.state}${extra}` },
       h("span", { class: "room-name" }, room.name),
       badge,
-      h("span", { class: "room-state" }, detail));
+      h("span", { class: "room-state" }, icon(ROOM_ICONS[room.state] ?? "dash"), detail));
   });
   $("rooms").replaceChildren(...tiles);
 }
 
 function closedItem(alert) {
   return h("li", {},
-    h("strong", {}, `${formatClock(alert.closed_at)} · ${alert.room_name}`),
-    ` · ${alert.outcome_label} · ${alert.closed_by_name}`);
+    h("time", { class: "num", datetime: alert.closed_at }, formatClock(alert.closed_at)),
+    h("span", { class: "what" }, alert.room_name),
+    h("span", { class: "how" }, `${alert.outcome_label}, ${alert.closed_by_name}`));
 }
 
 // --- Acciones: Voy y cerrar, con PIN -----------------------------------------------------
@@ -304,9 +368,9 @@ function syncDialog() {
 function renderDialog() {
   const alert = currentAlert();
   if (!alert) return closeDialog();
-  const place = `${alert.type_label} en ${alert.room_name}${alert.bed_name ? ` · ${alert.bed_name}` : ""}`;
-  const back = (step) => h("button", { class: "secondary", type: "button", onclick: () => go(step) }, "Atrás");
-  const cancel = h("button", { class: "secondary", type: "button", onclick: closeDialog }, "Cancelar");
+  const place = `${alert.type_label.toLowerCase()} en ${alert.room_name}${alert.bed_name ? `, ${alert.bed_name}` : ""}`;
+  const back = (step) => h("button", { class: "btn secondary", type: "button", onclick: () => go(step) }, "Atrás");
+  const cancel = h("button", { class: "btn secondary", type: "button", onclick: closeDialog }, "Cancelar");
   let title;
   let body;
   let footer = [cancel];
@@ -323,7 +387,7 @@ function renderDialog() {
       ? h("div", { class: "options" }, staff.map((person) =>
           h("button", { class: "option", type: "button", onclick: () => { dialog.person = person; go("pin"); } },
             person.name)))
-      : h("p", {}, "No hay personal registrado en esta unidad. Pide a coordinación que te agregue.");
+      : h("p", { class: "context" }, "No hay personal registrado en esta unidad. Pide a coordinación que te agregue.");
     if (dialog.mode === "close") footer = [back("outcome"), cancel];
   } else {
     title = `PIN de ${dialog.person.name}`;
@@ -340,10 +404,10 @@ function renderDialog() {
     footer = [back("person"), cancel];
   }
 
-  const action = dialog.mode === "take" ? "Tomar la alerta" : `Cerrar como «${dialog.outcome?.label ?? "…"}»`;
+  const action = dialog.mode === "take" ? "Vas a tomar" : `Cierras como «${dialog.outcome?.label ?? "…"}»`;
   dialog.el.replaceChildren(
     h("h2", { id: "dialog-title" }, title),
-    h("p", { class: "context" }, `${action} · ${place}`),
+    h("p", { class: "context" }, `${action} la ${place}.`),
     body,
     h("p", { class: "message", role: "alert" }, dialog.message),
     h("div", { class: "dialog-footer" }, footer));

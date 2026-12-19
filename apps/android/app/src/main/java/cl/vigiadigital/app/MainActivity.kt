@@ -3,6 +3,7 @@ package cl.vigiadigital.app
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -20,9 +21,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import cl.vigiadigital.app.AlertStore.Connection
+import cl.vigiadigital.app.core.Elapsed
 import cl.vigiadigital.app.databinding.ActivityMainBinding
 import cl.vigiadigital.app.databinding.ItemAlertBinding
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.time.Instant
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
@@ -53,20 +57,19 @@ class MainActivity : AppCompatActivity() {
         settings = AppSettings(this)
 
         binding.loginButton.setOnClickListener {
-            if (auth.isLoggedIn) {
-                AlertService.stop(this)
-                auth.logout { render() }
-                render()
-            } else {
-                binding.loginButton.isEnabled = false
-                auth.startLogin(
-                    onIntent = { login.launch(it) },
-                    onError = {
-                        toast(it)
-                        render()
-                    },
-                )
-            }
+            binding.loginButton.isEnabled = false
+            auth.startLogin(
+                onIntent = { login.launch(it) },
+                onError = {
+                    toast(it)
+                    render()
+                },
+            )
+        }
+        binding.logoutButton.setOnClickListener {
+            AlertService.stop(this)
+            auth.logout { render() }
+            render()
         }
         binding.receiveButton.setOnClickListener {
             if (isReceiving()) AlertService.stop(this) else AlertService.start(this)
@@ -92,7 +95,13 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                AlertStore.current.collect { render() }
+                launch { AlertStore.current.collect { render() } }
+                launch {
+                    while (true) {
+                        delay(30_000) // "hace 3 min" en la lista se mantiene al día
+                        render()
+                    }
+                }
             }
         }
     }
@@ -110,28 +119,35 @@ class MainActivity : AppCompatActivity() {
     private fun isReceiving(): Boolean =
         AlertStore.current.value.connection in setOf(Connection.CONNECTING, Connection.CONNECTED, Connection.RETRYING)
 
+    private fun color(id: Int): Int = ContextCompat.getColor(this, id)
+
     private fun render() {
         val ui = AlertStore.current.value
         val loggedIn = auth.isLoggedIn
         val name = ui.state?.displayName?.takeIf { it.isNotBlank() }
         binding.user.text = when {
-            !loggedIn -> "Sin sesión"
+            !loggedIn -> "Sin sesión iniciada"
             name != null -> name
             else -> "Sesión iniciada"
         }
         binding.loginButton.isEnabled = true
-        binding.loginButton.text = if (loggedIn) "Cerrar sesión" else "Iniciar sesión"
+        binding.loginButton.visibility = if (loggedIn) View.GONE else View.VISIBLE
+        binding.logoutButton.visibility = if (loggedIn) View.VISIBLE else View.GONE
 
-        val (title, color) = when (ui.connection) {
-            Connection.CONNECTED -> "Recibiendo alertas" to R.color.ok_green
-            Connection.CONNECTING -> "Conectando…" to R.color.warn_amber
-            Connection.RETRYING -> "Sin conexión" to R.color.alarm_red
-            Connection.SESSION_EXPIRED -> "Sesión vencida" to R.color.alarm_red
-            Connection.FORBIDDEN -> "Sin permiso" to R.color.alarm_red
-            Connection.OFF -> "No estás recibiendo alertas" to R.color.warn_amber
+        val (title, dot) = when {
+            !loggedIn -> "Inicia sesión para recibir alertas" to R.color.ink_2
+            else -> when (ui.connection) {
+                Connection.CONNECTED -> "Recibiendo alertas" to R.color.ok_green
+                Connection.CONNECTING -> "Conectando…" to R.color.warn_amber
+                Connection.RETRYING -> "Sin conexión" to R.color.alarm_red
+                Connection.SESSION_EXPIRED -> "Sesión vencida" to R.color.alarm_red
+                Connection.FORBIDDEN -> "Sin permiso" to R.color.alarm_red
+                Connection.OFF -> "No estás recibiendo alertas" to R.color.warn_amber
+            }
         }
         binding.status.text = title
-        binding.status.setTextColor(ContextCompat.getColor(this, color))
+        binding.status.setTextColor(color(if (dot == R.color.alarm_red) R.color.alarm_text else R.color.ink))
+        binding.statusDot.backgroundTintList = ColorStateList.valueOf(color(dot))
         val offline = ui.state?.units.orEmpty().filter { !it.connected }.map { it.name }
         binding.statusDetail.text = listOfNotNull(
             ui.detail,
@@ -140,8 +156,13 @@ class MainActivity : AppCompatActivity() {
         ).joinToString("\n")
         binding.statusDetail.visibility = if (binding.statusDetail.text.isNullOrBlank()) View.GONE else View.VISIBLE
 
-        binding.receiveButton.isEnabled = loggedIn
-        binding.receiveButton.text = if (isReceiving()) "Dejar de recibir alertas" else "Recibir alertas"
+        // Encendido: botón suave para apagar. Apagado: botón lleno para encender.
+        val receiving = isReceiving()
+        binding.receiveButton.visibility = if (loggedIn) View.VISIBLE else View.GONE
+        binding.receiveButton.text = if (receiving) "Dejar de recibir alertas" else "Recibir alertas"
+        binding.receiveButton.backgroundTintList =
+            ColorStateList.valueOf(color(if (receiving) R.color.cobalt_soft else R.color.cobalt))
+        binding.receiveButton.setTextColor(color(if (receiving) R.color.ink else R.color.on_cobalt))
 
         renderPermissions()
         renderAlerts(ui)
@@ -166,14 +187,17 @@ class MainActivity : AppCompatActivity() {
         binding.alertList.removeAllViews()
         val items = ui.state?.units.orEmpty().flatMap { unit -> unit.alerts.map { unit to it } }
         binding.emptyAlerts.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        val now = Instant.now()
         for ((unit, alert) in items) {
             val item = ItemAlertBinding.inflate(layoutInflater, binding.alertList, false)
+            val accent = color(if (alert.isOpen) R.color.alarm_text else R.color.vigia_blue)
+            item.alertStripe.setBackgroundColor(color(if (alert.isOpen) R.color.alarm_red else R.color.vigia_blue))
             item.alertTitle.text = alert.typeName
-            item.alertPlace.text = "${alert.place} · ${unit.name}"
-            item.alertStatus.text = if (alert.isTaken) "En atención · ${alert.takenBy ?: ""}" else "Sin tomar"
-            item.alertStatus.setTextColor(
-                ContextCompat.getColor(this, if (alert.isOpen) R.color.alarm_red else R.color.vigia_blue),
-            )
+            item.alertElapsed.text = Elapsed.since(alert.openedAt, now)
+            item.alertPlace.text = alert.place
+            item.alertUnit.text = unit.name
+            item.alertStatus.text = if (alert.isTaken) "En atención: ${alert.takenBy ?: ""}" else "Nadie la ha tomado"
+            item.alertStatus.setTextColor(accent)
             item.card.setOnClickListener { startActivity(AlertActivity.intent(this, unit.id, alert.id)) }
             binding.alertList.addView(item.root)
         }

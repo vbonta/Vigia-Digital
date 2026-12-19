@@ -23,6 +23,7 @@ const session = {
 // --- Vistas ---------------------------------------------------------------------------
 
 function show(view) {
+  document.body.dataset.view = view;
   for (const name of ["loading", "login", "panel"]) $(`view-${name}`).hidden = name !== view;
   $("user-box").hidden = view !== "panel";
   if (view !== "panel") $("idle-warning").hidden = true;
@@ -53,7 +54,6 @@ function listInto(list, items, render) {
 }
 
 function renderMe(me) {
-  $("greeting").textContent = `Hola, ${me.nombre}`;
   $("user-name").textContent = me.nombre;
   $("me-user").textContent = me.usuario;
   $("me-email").textContent = me.correo ?? "—";
@@ -63,7 +63,7 @@ function renderMe(me) {
     (li, unit) => { li.textContent = unit.nombre; });
   listInto($("visible-units"), me.unidades_visibles, (li, unit) => {
     const name = document.createElement("span");
-    name.className = "unit-name";
+    name.className = "unit-label";
     name.textContent = unit.nombre;
     const id = document.createElement("span");
     id.className = "unit-id";
@@ -268,6 +268,7 @@ async function main() {
     return;
   }
   $("hospital").textContent = session.cfg.hospital;
+  $("login-hospital").textContent = session.cfg.hospital;
 
   const callback = oidc.readCallback(location.href);
   const exitReason = new URL(location.href).searchParams.get("salida");

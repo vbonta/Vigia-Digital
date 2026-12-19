@@ -97,4 +97,6 @@ La evaluación guarda las detecciones en `.cache/evaluacion`: el modelo corre un
 
 AGPL-3.0. El proyecto usa Ultralytics YOLO, cuya licencia exige que todo el código del sistema sea abierto. Elige "GNU Affero General Public License v3.0" al crear el repositorio en GitHub para que se agregue el archivo `LICENSE`.
 
+La tipografía Fira Sans (Mozilla y Telefónica) va incluida, en un subconjunto latino, en la estación, el panel y la app. Su licencia es la SIL Open Font License 1.1, que viaja junto a los archivos (`static/fonts/OFL.txt` y `assets/licencias/fira-sans-OFL.txt`).
+
 Nunca subas al repositorio credenciales, archivos `config.yaml` reales, llaves, certificados ni imágenes de personas.

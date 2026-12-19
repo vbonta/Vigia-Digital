@@ -38,6 +38,7 @@
             android:launchMode="singleTop"
             android:showWhenLocked="true"
             android:taskAffinity=""
+            android:theme="@style/Theme.Vigia.Alarm"
             android:turnScreenOn="true" />
 
         <!-- Conexión permanente con el hospital mientras la persona recibe alertas. -->

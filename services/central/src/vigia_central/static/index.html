@@ -9,24 +9,26 @@
     <link rel="stylesheet" href="/static/gestion.css" />
     <script type="module" src="/static/app.js"></script>
   </head>
-  <body>
+  <body data-view="loading">
     <header class="topbar">
       <div class="brand">
-        <span class="logo" aria-hidden="true"></span>
-        <div class="brand-text">
-          <strong>Vigía Digital</strong>
-          <span id="hospital" class="muted"></span>
-        </div>
+        <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+          <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+          <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="3.5" />
+          <circle cx="24" cy="24" r="4" fill="currentColor" />
+        </svg>
+        <span class="brand-name">Vigía Digital</span>
+        <span id="hospital" class="brand-place"></span>
       </div>
       <div id="user-box" class="user-box" hidden>
         <span id="user-name" class="user-name"></span>
-        <button id="logout" class="button secondary" type="button">Cerrar sesión</button>
+        <button id="logout" class="button quiet" type="button">Cerrar sesión</button>
       </div>
     </header>
 
-    <div id="idle-warning" class="banner warn" role="alert" hidden>
+    <div id="idle-warning" class="banner" role="alert" hidden>
       <span id="idle-text"></span>
-      <button id="stay" class="button secondary" type="button">Seguir trabajando</button>
+      <button id="stay" class="button secondary small" type="button">Seguir trabajando</button>
     </div>
 
     <main class="content">
@@ -35,26 +37,35 @@
       </section>
 
       <section id="view-login" class="view login" hidden>
-        <div class="card login-card">
-          <h1>Panel de gestión</h1>
-          <p class="lead">Para jefaturas, coordinación, calidad e informática del hospital.</p>
-          <p id="login-message" class="message" role="status" hidden></p>
-          <button id="login" class="button primary wide" type="button">Iniciar sesión</button>
-          <p class="muted small">
-            Necesitas tu usuario, tu clave y el código de 6 dígitos de tu aplicación de
-            autenticación. En un computador compartido, la sesión se cierra sola si no la usas.
-          </p>
+        <div class="login-art">
+          <p class="login-brand">Vigía Digital</p>
+          <svg class="login-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="2.2" />
+            <circle cx="24" cy="24" r="4" fill="currentColor" />
+          </svg>
+          <p class="login-tagline">Turnos, ausencias y reemplazos de cada unidad, en un solo lugar.</p>
+        </div>
+        <div class="login-form">
+          <div class="login-box">
+            <h1>Panel de gestión</h1>
+            <p id="login-hospital" class="lead"></p>
+            <p id="login-message" class="message" role="status" hidden></p>
+            <button id="login" class="button primary wide" type="button">Iniciar sesión</button>
+            <p class="muted small">
+              Entras con tu usuario del hospital, tu clave y el código de 6 dígitos de tu
+              aplicación de autenticación. Si no usas el panel por un rato, la sesión se cierra sola.
+            </p>
+          </div>
         </div>
       </section>
 
-      <section id="view-panel" class="view" hidden>
-        <div class="panel-head">
-          <div>
-            <h1 id="greeting"></h1>
-            <p id="unit-name" class="muted unit-name"></p>
-          </div>
+      <section id="view-panel" class="view panel" hidden>
+        <div class="page-head">
+          <h1 id="unit-name" class="unit-name"></h1>
           <label id="unit-picker" class="unit-picker" hidden>
-            Unidad <select id="unit-select"></select>
+            <span class="visually-hidden">Unidad</span>
+            <select id="unit-select"></select>
           </label>
         </div>
         <p id="panel-message" class="message" role="status" hidden></p>
@@ -69,49 +80,54 @@
         <p id="roster-message" class="message" role="status" hidden></p>
 
         <section id="tab-turno" class="tab" role="tabpanel" aria-labelledby="tab-btn-turno">
-          <div class="grid two">
-            <article class="card now-card" aria-labelledby="now-title">
-              <div class="now-head">
+          <div class="split">
+            <article class="panel-box now" aria-labelledby="now-title">
+              <header class="box-head">
                 <h2 id="now-title">De turno ahora</h2>
                 <span id="now-when" class="muted small"></span>
-              </div>
+              </header>
               <div id="now-body" aria-live="polite"></div>
               <p id="now-next" class="next-change"></p>
-              <form id="moment-form" class="inline-form">
-                <label>Ver otro momento
+              <form id="moment-form" class="moment-form">
+                <label for="moment-input">Ver otro momento</label>
+                <div class="moment-row">
                   <input type="datetime-local" id="moment-input" required />
-                </label>
-                <button class="button secondary" type="submit">Ver</button>
-                <button id="moment-reset" class="button secondary" type="button" hidden>Volver a ahora</button>
+                  <button class="button secondary" type="submit">Ver</button>
+                  <button id="moment-reset" class="button quiet" type="button" hidden>Volver a ahora</button>
+                </div>
               </form>
             </article>
-            <article class="card" aria-labelledby="coverage-title">
-              <h2 id="coverage-title">Avisos de los próximos 14 días</h2>
-              <ul id="coverage-list" class="warnings-list"></ul>
+            <article class="panel-box" aria-labelledby="coverage-title">
+              <header class="box-head">
+                <h2 id="coverage-title">Próximos 14 días</h2>
+              </header>
+              <ul id="coverage-list" class="notices"></ul>
             </article>
           </div>
         </section>
 
         <section id="tab-calendario" class="tab" role="tabpanel" aria-labelledby="tab-btn-calendario" hidden>
           <div class="toolbar">
-            <button id="cal-prev" class="button secondary" type="button">◀ Semana anterior</button>
-            <button id="cal-today" class="button secondary" type="button">Hoy</button>
-            <button id="cal-next" class="button secondary" type="button">Semana siguiente ▶</button>
-            <span id="cal-range" class="muted"></span>
+            <div class="segmented">
+              <button id="cal-prev" class="button secondary" type="button" aria-label="Semana anterior">‹</button>
+              <button id="cal-today" class="button secondary" type="button">Hoy</button>
+              <button id="cal-next" class="button secondary" type="button" aria-label="Semana siguiente">›</button>
+            </div>
+            <span id="cal-range" class="range"></span>
           </div>
-          <div class="card table-card">
+          <div class="panel-box flush">
             <table class="calendar">
               <thead id="cal-head"></thead>
               <tbody id="cal-body"></tbody>
             </table>
           </div>
-          <article id="cal-detail" class="card detail" aria-live="polite" hidden></article>
+          <article id="cal-detail" class="panel-box detail" aria-live="polite" hidden></article>
         </section>
 
         <section id="tab-ausencias" class="tab" role="tabpanel" aria-labelledby="tab-btn-ausencias" hidden>
-          <div class="grid two">
-            <article id="absence-form-card" class="card" aria-labelledby="absence-form-title">
-              <h2 id="absence-form-title">Marcar ausencia</h2>
+          <div class="split">
+            <article id="absence-form-card" class="panel-box" aria-labelledby="absence-form-title">
+              <header class="box-head"><h2 id="absence-form-title">Marcar ausencia</h2></header>
               <form id="absence-form" class="stack-form">
                 <label>Persona <select id="absence-person" required></select></label>
                 <label>Tipo <select id="absence-kind" required></select></label>
@@ -119,32 +135,32 @@
                   <label>Desde <input type="date" id="absence-from" required /></label>
                   <label>Hasta <input type="date" id="absence-to" required /></label>
                 </div>
-                <p class="muted small">Se guarda solo el tipo y las fechas, sin detalles de salud.</p>
+                <p class="muted small">Solo se guardan el tipo y las fechas, sin detalles de salud.</p>
                 <button class="button primary" type="submit">Marcar ausencia</button>
               </form>
             </article>
-            <article class="card" aria-labelledby="absence-list-title">
-              <h2 id="absence-list-title">Ausencias desde hoy</h2>
+            <article class="panel-box" aria-labelledby="absence-list-title">
+              <header class="box-head"><h2 id="absence-list-title">Desde hoy</h2></header>
               <ul id="absence-list" class="rows"></ul>
             </article>
           </div>
         </section>
 
         <section id="tab-cambios" class="tab" role="tabpanel" aria-labelledby="tab-btn-cambios" hidden>
-          <article class="card">
-            <h2>Cambios recientes en la planilla</h2>
-            <ul id="changes-list" class="rows"></ul>
+          <article class="panel-box">
+            <header class="box-head"><h2>Cambios recientes en la planilla</h2></header>
+            <ul id="changes-list" class="changes"></ul>
           </article>
         </section>
 
         <section id="tab-cuenta" class="tab" role="tabpanel" aria-labelledby="tab-btn-cuenta" hidden>
-          <div class="grid">
-            <article class="card" aria-labelledby="account-title">
-              <h2 id="account-title">Tu cuenta</h2>
+          <div class="split even">
+            <article class="panel-box" aria-labelledby="account-title">
+              <header class="box-head"><h2 id="account-title">Tu cuenta</h2></header>
               <dl class="facts">
                 <dt>Usuario</dt><dd id="me-user"></dd>
                 <dt>Correo</dt><dd id="me-email"></dd>
-                <dt>Roles</dt><dd><ul id="me-roles" class="chips"></ul></dd>
+                <dt>Roles</dt><dd><ul id="me-roles" class="tags"></ul></dd>
                 <dt>Unidad</dt><dd><ul id="me-units" class="plain"></ul></dd>
               </dl>
               <a id="account-link" class="link" target="_blank" rel="noopener noreferrer">
@@ -152,24 +168,26 @@
               </a>
             </article>
 
-            <article class="card" aria-labelledby="units-title">
-              <h2 id="units-title">Unidades que puedes ver</h2>
-              <ul id="visible-units" class="units"></ul>
-            </article>
+            <div class="stack">
+              <article class="panel-box" aria-labelledby="units-title">
+                <header class="box-head"><h2 id="units-title">Unidades que puedes ver</h2></header>
+                <ul id="visible-units" class="units"></ul>
+              </article>
 
-            <article class="card" aria-labelledby="session-title">
-              <h2 id="session-title">Sesión</h2>
-              <dl class="facts">
-                <dt>Aplicación</dt><dd id="session-client"></dd>
-                <dt>Token vigente hasta</dt><dd id="session-expires"></dd>
-                <dt>Última renovación</dt><dd id="session-renewed">—</dd>
-                <dt>Cierre por inactividad</dt><dd id="session-idle"></dd>
-              </dl>
-              <p class="muted small">
-                El token dura pocos minutos y se renueva solo mientras usas el panel. Vive solo
-                en la memoria de esta pestaña.
-              </p>
-            </article>
+              <article class="panel-box" aria-labelledby="session-title">
+                <header class="box-head"><h2 id="session-title">Sesión</h2></header>
+                <dl class="facts">
+                  <dt>Aplicación</dt><dd id="session-client"></dd>
+                  <dt>Vigente hasta</dt><dd id="session-expires" class="num"></dd>
+                  <dt>Renovada</dt><dd id="session-renewed" class="num">—</dd>
+                  <dt>Cierre automático</dt><dd id="session-idle"></dd>
+                </dl>
+                <p class="muted small">
+                  El acceso dura pocos minutos y se renueva solo mientras usas el panel. Vive
+                  solo en la memoria de esta pestaña.
+                </p>
+              </article>
+            </div>
           </div>
         </section>
       </section>
@@ -188,7 +206,7 @@
         </label>
         <div class="row-buttons">
           <button class="button secondary" type="submit" value="cancel" formnovalidate>Cancelar</button>
-          <button id="extra-submit" class="button primary" type="submit" value="ok">Agregar</button>
+          <button id="extra-submit" class="button primary" type="submit" value="ok">Agregar reemplazo</button>
         </div>
       </form>
     </dialog>

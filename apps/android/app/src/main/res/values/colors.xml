@@ -1,10 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Blanco y cobalto, como la estación y el panel. El rojo es solo para caídas y el ámbar
+     para avisos. values-night cambia los tonos de fondo y texto para el modo oscuro. -->
 <resources>
-    <color name="vigia_blue">#2F6FE0</color>
-    <color name="alarm_red">#C62828</color>
-    <color name="taken_blue">#1E3A6E</color>
-    <color name="ok_green">#2E7D32</color>
-    <color name="warn_amber">#B26A00</color>
-    <color name="launcher_bg">#0D1218</color>
+    <color name="cobalt">#2350C8</color>
+    <color name="on_cobalt">#FFFFFF</color>
+    <color name="cobalt_soft">#E6EDFC</color>
+    <color name="ink">#0F2A4A</color>
+    <color name="ink_2">#4F6585</color>
+    <color name="paper">#FFFFFF</color>
+    <color name="snow">#F3F6FB</color>
+    <color name="snow_2">#EDF2F9</color>
+    <color name="line">#DBE3EE</color>
+    <color name="vigia_blue">#2350C8</color>
+    <color name="alarm_red">#C8102E</color>
+    <!-- Texto rojo: en modo oscuro se aclara para que se lea sobre el azul marino. -->
+    <color name="alarm_text">#C8102E</color>
+    <color name="taken_blue">#2350C8</color>
+    <color name="ok_green">#12805C</color>
+    <color name="warn_amber">#9A5B00</color>
+    <color name="warn_soft">#FFF3DC</color>
+    <color name="launcher_bg">#2350C8</color>
     <color name="white">#FFFFFF</color>
 </resources>

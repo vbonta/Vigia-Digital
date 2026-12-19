@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="light dark" />
     <title>Vigía Digital · Estación</title>
     <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/static/panel.css" />
@@ -13,30 +13,43 @@
     <div id="app" class="app">
       <header class="topbar">
         <div class="brand">
-          <span class="logo" aria-hidden="true"></span>
-          <span id="unit-name">Vigía Digital</span>
+          <svg class="mark" viewBox="0 0 48 48" aria-hidden="true">
+            <path class="arc" d="M40 24A16 16 0 1 1 24 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+            <circle cx="24" cy="24" r="9.5" fill="none" stroke="currentColor" stroke-width="3.5" />
+            <circle cx="24" cy="24" r="4" fill="currentColor" />
+          </svg>
+          <h1 id="unit-name" class="unit">Vigía Digital</h1>
         </div>
-        <div id="coverage-summary" class="summary" aria-live="polite"></div>
         <div class="status">
-          <button id="sound-status" class="chip" type="button"></button>
-          <span id="connection" class="chip" role="status"></span>
-          <time id="clock" class="clock"></time>
+          <span id="connection" class="signal" role="status"></span>
+          <button id="sound-status" class="signal" type="button"></button>
+          <time id="clock" class="clock num"></time>
         </div>
       </header>
 
       <section id="warnings" class="warnings" aria-live="assertive"></section>
 
       <main class="layout">
-        <section class="alerts-column" aria-labelledby="alerts-title">
-          <h2 id="alerts-title" class="section-title">Alertas</h2>
+        <section class="alerts-column" aria-label="Alertas">
           <div id="alerts" class="alerts" aria-live="assertive"></div>
         </section>
         <aside class="side-column">
-          <h2 class="section-title">Salas</h2>
-          <div id="rooms" class="rooms"></div>
-          <h2 class="section-title">Cerradas recientemente</h2>
-          <ol id="closed" class="closed"></ol>
-          <button id="test-sound" class="ghost" type="button">Probar sonido</button>
+          <section aria-labelledby="rooms-title">
+            <div class="side-head">
+              <h2 id="rooms-title" class="side-title">Salas</h2>
+              <span id="coverage-summary" class="side-note" aria-live="polite"></span>
+            </div>
+            <div id="rooms" class="rooms"></div>
+          </section>
+          <section aria-labelledby="closed-title">
+            <div class="side-head">
+              <h2 id="closed-title" class="side-title">Últimas cerradas</h2>
+            </div>
+            <ol id="closed" class="closed"></ol>
+          </section>
+          <div class="side-foot">
+            <button id="test-sound" class="btn quiet" type="button">Probar sonido</button>
+          </div>
         </aside>
       </main>
     </div>
